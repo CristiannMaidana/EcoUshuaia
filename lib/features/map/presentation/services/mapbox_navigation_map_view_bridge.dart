@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:eco_ushuaia/core/domain/entities/coordenada.dart';
 import 'package:eco_ushuaia/features/map/domain/entities/zona_mapa.dart';
 import 'package:eco_ushuaia/features/map/presentation/widgets/map_style_picker.dart';
 
@@ -127,8 +128,16 @@ class MapboxNavigationMapViewBridge {
     return _invokeMap('startNavigation');
   }
 
-  Future<Map<String, dynamic>?> cancelNavigation() {
-    return _invokeMap('cancelNavigation');
+  Future<Map<String, dynamic>?> cancelNavigation({Coordenada? cameraCenter}) {
+    return _invokeMap(
+      'cancelNavigation',
+      cameraCenter == null
+          ? null
+          : {
+              'latitude': cameraCenter.latitud,
+              'longitude': cameraCenter.longitud,
+            },
+    );
   }
 
   Future<Map<String, dynamic>?> centerTurnByTurnCamera() {
@@ -149,6 +158,14 @@ class MapboxNavigationMapViewBridge {
 
   Future<Map<String, dynamic>?> getCameraCenter() {
     return _invokeMap('getCameraCenter');
+  }
+
+  Future<Map<String, double>?> getNavigationUserPoint() async {
+    final point = await _invokeMap('getNavigationUserPoint');
+    final lat = point?['lat'];
+    final lon = point?['lon'];
+    if (lat is! num || lon is! num) return null;
+    return {'lat': lat.toDouble(), 'lon': lon.toDouble()};
   }
 
   Future<Map<String, dynamic>?> showDestinationPreview({
