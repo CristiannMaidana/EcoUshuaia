@@ -118,9 +118,9 @@ class _ButtonStartRouteState extends State<ButtonStartRoute> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {
-                widget.botonIr();
-              },
+              onPressed: widget.routePayload['hasRoute'] == true
+                  ? widget.botonIr
+                  : null,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
