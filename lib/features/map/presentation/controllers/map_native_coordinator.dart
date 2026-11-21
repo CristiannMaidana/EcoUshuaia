@@ -1,3 +1,4 @@
+import 'package:eco_ushuaia/core/domain/entities/coordenada.dart';
 import 'package:eco_ushuaia/features/map/presentation/services/mapbox_container_pins_bridge.dart';
 import 'package:eco_ushuaia/features/map/presentation/services/mapbox_navigation_map_view_bridge.dart';
 import 'package:eco_ushuaia/features/map/presentation/viewmodels/contenedor_viewmodel.dart';
@@ -52,12 +53,15 @@ class MapNativeCoordinator extends ChangeNotifier {
   }
 
   Future<void> startNavigation() async {
+    if (!_routeReady || _navigationStarted) return;
     final payload = await _navigationBridge?.startNavigation();
     if (payload != null) handleNavigationPayload(payload);
   }
 
-  Future<void> cancelNavigation() async {
-    final payload = await _navigationBridge?.cancelNavigation();
+  Future<void> cancelNavigation({Coordenada? cameraCenter}) async {
+    final payload = await _navigationBridge?.cancelNavigation(
+      cameraCenter: cameraCenter,
+    );
     if (payload != null) handleNavigationPayload(payload);
   }
 
@@ -69,6 +73,7 @@ class MapNativeCoordinator extends ChangeNotifier {
     required String profile,
     List<Map<String, double>>? routePoints,
   }) async {
+    handleNavigationPayload(const {});
     final payload = await _navigationBridge?.previewRoute(
       originLatitude: originLatitude,
       originLongitude: originLongitude,
@@ -82,6 +87,10 @@ class MapNativeCoordinator extends ChangeNotifier {
 
   Future<void> centerTurnByTurnCamera() async {
     await _navigationBridge?.centerTurnByTurnCamera();
+  }
+
+  Future<Map<String, double>?> getNavigationUserPoint() async {
+    return _navigationBridge?.getNavigationUserPoint();
   }
 
   Future<void> centerOnCoordinate({ required double latitude, required double longitude }) async {
