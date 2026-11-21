@@ -497,6 +497,16 @@ final class NativeMapView: UIView, FlutterPlatformView {
         navigationMapView.mapView.mapboxMap.cameraState.center
     }
 
+    var navigationUserCoordinate: CLLocationCoordinate2D? {
+        if let coordinate = lastKnownUserCoordinate, isValidCoordinate(coordinate) {
+            return coordinate
+        }
+        if case let .simulation(initialLocation) = runtime.navigationProvider.coreConfig.locationSource {
+            return initialLocation?.coordinate
+        }
+        return nil
+    }
+
     func centerOnCoordinate(_ coordinate: CLLocationCoordinate2D, zoom: Double) {
         guard isValidCoordinate(coordinate) else {
             return
@@ -536,14 +546,14 @@ final class NativeMapView: UIView, FlutterPlatformView {
         try? navigationMapView.mapView.mapboxMap.setCameraBounds(with: CameraBoundsOptions(minZoom: 0))
     }
 
-    func resetAfterNavigationCancel() {
+    func resetAfterNavigationCancel(cameraCenter: CLLocationCoordinate2D?) {
         clearDestinationPreview()
         stopPreviewOverviewMode()
         releaseTurnByTurnCameraLock()
         navigationMapView.removeRoutes()
         navigationMapView.navigationCamera.update(cameraState: .idle)
         navigationMapView.mapView.mapboxMap.setCamera(
-            to: CameraOptions(center: lastKnownUserCoordinate ?? initialCoordinate, padding: .zero, zoom: 15)
+            to: CameraOptions(center: cameraCenter ?? lastKnownUserCoordinate ?? initialCoordinate, padding: .zero, zoom: 15)
         )
     }
 
