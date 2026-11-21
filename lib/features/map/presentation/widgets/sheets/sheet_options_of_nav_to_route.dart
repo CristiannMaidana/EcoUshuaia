@@ -10,7 +10,6 @@ import 'package:eco_ushuaia/features/map/presentation/widgets/button_start_route
 import 'package:eco_ushuaia/features/map/presentation/widgets/header_for_addres_is_close.dart';
 import 'package:eco_ushuaia/features/map/presentation/widgets/buttons_type_mobility.dart';
 import 'package:eco_ushuaia/features/map/presentation/widgets/sheets/sheet_floating_with_dynamic_content.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -59,19 +58,6 @@ class SheetOptionsOfNavToRouteState extends State<SheetOptionsOfNavToRoute> {
 
   late final List<_RutaItem> _rutaItems;
 
-  /// Mantiene SIEMPRE el orden de los strings
-  final ValueNotifier<List<String>> orderStrings = ValueNotifier<List<String>>(
-    <String>[],
-  );
-
-  //==== Sincroniza el ValueNotifier con la lista actual ====//
-  void _syncOrderOfRoute([MapSearchViewModel? vmMapSearch]) {
-    final next = List<String>.unmodifiable(
-      _rutaItems.map((item) => _getDirectionOfItem(vmMapSearch, item)).toList(),
-    );
-    if (!listEquals(orderStrings.value, next)) orderStrings.value = next;
-  }
-
   List<Map<String, double>>? _orderedRoutePoints() {
     final points = <Map<String, double>>[];
     for (final item in _rutaItems) {
@@ -95,8 +81,6 @@ class SheetOptionsOfNavToRouteState extends State<SheetOptionsOfNavToRoute> {
   }
 
   void _regenerateSelectedRoute() {
-    if (_selectedRouteProfile < 0) return;
-
     final routePoints = _orderedRoutePoints();
     if (routePoints == null) return;
     
@@ -112,34 +96,22 @@ class SheetOptionsOfNavToRouteState extends State<SheetOptionsOfNavToRoute> {
     return 'automobile';
   }
 
-  void _listenerOnOrderStringsChanged() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _regenerateSelectedRoute();
-    });
-  }
-
   void _selectPerfilOfRouteAndGenereteIt(int perfilRoute) {
-    final routePoints = _orderedRoutePoints();
-
-    setState(() {
-      widget.generateRoute(
-        profile: _getProfileOfRoute(perfilRoute),
-        routePoints: routePoints,
-      );
-      _selectedRouteProfile = perfilRoute;
-    });
+    setState(() => _selectedRouteProfile = perfilRoute);
+    unawaited(widget.generateRoute(
+      profile: _getProfileOfRoute(perfilRoute),
+      routePoints: _orderedRoutePoints(),
+    ));
   }
 
-  String _getDirectionOfItem(MapSearchViewModel? vmMapSearch, _RutaItem item) {
+  String _getDirectionOfItem(MapSearchViewModel vmMapSearch, _RutaItem item) {
     if (item.id == _RutaItemId.tuUbicacion) {
-      if (vmMapSearch == null) return '';
       return _getDireccionFromUserPoint(vmMapSearch);
     }
     if (item.id == _RutaItemId.direccion) {
       return item.title;
     }
     if (item.contenedor == null) return '';
-    if (vmMapSearch == null) return item.contenedor?.descripcionUbicacion ?? '';
     return _getDireccionFromContenedor(vmMapSearch, item.contenedor);
   }
 
@@ -166,8 +138,8 @@ class SheetOptionsOfNavToRouteState extends State<SheetOptionsOfNavToRoute> {
     if (!_contenedoresRutaIds.add(contenedor.idContenedor)) return;
     setState(() {
       _rutaItems.add(_RutaItem.contenedor(contenedor));
-      _syncOrderOfRoute();
     });
+    _regenerateSelectedRoute();
   }
 
   void _onReorder(int oldIndex, int newIndex) {
@@ -177,8 +149,8 @@ class SheetOptionsOfNavToRouteState extends State<SheetOptionsOfNavToRoute> {
       final item = _rutaItems.removeAt(oldIndex);
       newIndex = newIndex.clamp(0, _rutaItems.length);
       _rutaItems.insert(newIndex, item);
-      _syncOrderOfRoute();
     });
+    _regenerateSelectedRoute();
   }
 
   void _onDismiss(_RutaItem item) {
@@ -188,8 +160,8 @@ class SheetOptionsOfNavToRouteState extends State<SheetOptionsOfNavToRoute> {
     setState(() {
       _rutaItems.removeWhere((it) => it.id == item.id);
       _contenedoresRutaIds.remove(contenedor.idContenedor);
-      _syncOrderOfRoute();
     });
+    _regenerateSelectedRoute();
   }
 
   //==== Dragging para el header ====//
@@ -289,9 +261,6 @@ class SheetOptionsOfNavToRouteState extends State<SheetOptionsOfNavToRoute> {
       _RutaItem.fixed(id: _RutaItemId.tuUbicacion, title: widget.tuUbicacion),
       _RutaItem.fixed(id: _RutaItemId.direccion, title: widget.direccion),
     ];
-    _syncOrderOfRoute();
-
-    orderStrings.addListener(_listenerOnOrderStringsChanged);
   }
 
   @override
@@ -309,15 +278,7 @@ class SheetOptionsOfNavToRouteState extends State<SheetOptionsOfNavToRoute> {
           item.title = widget.direccion;
         }
       }
-      _syncOrderOfRoute();
     });
-  }
-
-  @override
-  void dispose() {
-    orderStrings.removeListener(_listenerOnOrderStringsChanged);
-    orderStrings.dispose();
-    super.dispose();
   }
 
   @override
@@ -325,7 +286,6 @@ class SheetOptionsOfNavToRouteState extends State<SheetOptionsOfNavToRoute> {
     final sheetFather = _sheetFather!;
     final scrollController = PrimaryScrollController.of(context);
     MapSearchViewModel vmMapSearch = context.watch<MapSearchViewModel>();
-    _syncOrderOfRoute(vmMapSearch);
 
     return SafeArea(
       top: false,
