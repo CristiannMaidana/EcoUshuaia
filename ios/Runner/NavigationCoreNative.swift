@@ -12,6 +12,7 @@ final class NavigationCoreNative {
     private var cancellables = Set<AnyCancellable>()
 
     private(set) var currentNavigationRoutes: NavigationRoutes?
+    private var previewRevision = 0
     private var currentRouteProgress: RouteProgress?
     private var currentSession: Session?
     private var currentProfileIdentifier: ProfileIdentifier = .automobile
@@ -35,8 +36,11 @@ final class NavigationCoreNative {
     func calculatePreviewRoute(
         coordinates: [CLLocationCoordinate2D],
         profileIdentifier: ProfileIdentifier
-    ) async throws -> [String: Any] {
+    ) async throws -> [String: Any]? {
+        previewRevision += 1
+        let revision = previewRevision
         tripSession.setToIdle()
+        currentNavigationRoutes = nil
         currentRouteProgress = nil
         currentProfileIdentifier = profileIdentifier
         isRerouting = false
@@ -47,7 +51,9 @@ final class NavigationCoreNative {
             profileIdentifier: profileIdentifier
         )
         let request = navigationProvider.routingProvider().calculateRoutes(options: options)
-        let navigationRoutes = try await request.value
+        let result = await request.result
+        guard revision == previewRevision else { return nil }
+        let navigationRoutes = try result.get()
 
         currentNavigationRoutes = navigationRoutes
 
@@ -82,6 +88,7 @@ final class NavigationCoreNative {
     }
 
     func cancelNavigation() -> [String: Any] {
+        previewRevision += 1
         tripSession.setToIdle()
         currentRouteProgress = nil
         currentNavigationRoutes = nil
