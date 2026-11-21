@@ -73,13 +73,17 @@ final class NavigationChannelHandler {
         case "startNavigation":
             startNavigation(result: result)
         case "cancelNavigation":
-            cancelNavigation(result: result)
+            cancelNavigation(arguments: call.arguments, result: result)
         case "centerTurnByTurnCamera":
             centerTurnByTurnCamera(result: result)
         case "centerOnCoordinate":
             centerOnCoordinate(arguments: call.arguments, result: result)
         case "getCameraCenter":
             getCameraCenter(result: result)
+        case "getNavigationUserPoint":
+            result(mapView?.navigationUserCoordinate.map {
+                ["lat": $0.latitude, "lon": $0.longitude]
+            })
         case "setMapStyle":
             setMapStyle(arguments: call.arguments, result: result)
         case "updatePreviewSheetInset":
@@ -119,10 +123,13 @@ final class NavigationChannelHandler {
         mapView?.clearDestinationPreview()
 
         do {
-            let payload = try await runtime.navigationCore.calculatePreviewRoute(
+            guard let payload = try await runtime.navigationCore.calculatePreviewRoute(
                 coordinates: points,
                 profileIdentifier: profileIdentifier
-            )
+            ) else {
+                result(nil)
+                return
+            }
 
             mapView?.releaseTurnByTurnCameraLock()
 
@@ -154,11 +161,20 @@ final class NavigationChannelHandler {
         }
     }
 
-    private func cancelNavigation(result: @escaping FlutterResult) {
+    private func cancelNavigation(arguments: Any?, result: @escaping FlutterResult) {
+        let args = arguments as? [String: Any]
+        let cameraCenter: CLLocationCoordinate2D?
+        if let latitude = Self.doubleValue(args?["latitude"]),
+           let longitude = Self.doubleValue(args?["longitude"]) {
+            cameraCenter = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        } else {
+            cameraCenter = nil
+        }
+
         let payload = runtime.navigationCore.cancelNavigation()
         mapView?.clearDestinationPreview()
         mapView?.stopPreviewOverviewMode()
-        mapView?.resetAfterNavigationCancel()
+        mapView?.resetAfterNavigationCancel(cameraCenter: cameraCenter)
         mapView?.resetCameraToIdle()
 
         channel.invokeMethod("onNavigationStateChanged", arguments: payload)
