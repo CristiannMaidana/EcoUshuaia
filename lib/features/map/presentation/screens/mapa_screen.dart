@@ -1,3 +1,4 @@
+import 'package:eco_ushuaia/core/domain/entities/coordenada.dart';
 import 'package:eco_ushuaia/core/theme/colors.dart';
 import 'package:eco_ushuaia/features/map/domain/entities/contenedor.dart';
 import 'package:eco_ushuaia/features/map/presentation/services/mapbox_container_pins_bridge.dart';
@@ -24,7 +25,9 @@ import 'package:eco_ushuaia/features/map/presentation/widgets/sheets/sheet_of_zo
 import 'package:eco_ushuaia/features/map/presentation/widgets/sheets/sheet_preview_address.dart';
 import 'package:eco_ushuaia/features/map/presentation/widgets/sheets/sheet_search_bar.dart';
 import 'package:eco_ushuaia/features/shell/presentation/viewmodels/usuario_viewmodel.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:eco_ushuaia/features/map/data/sources/local/location_service.dart';
 import 'package:geolocator/geolocator.dart' as geo;
 import 'package:provider/provider.dart';
@@ -45,6 +48,7 @@ class MapScreenState extends State<MapScreen> {
   Contenedor? _contenedorSeleccionado;
 
   MapQuickAction? _pendingQuickAction;
+  int _previewRequest = 0;
 
   //=== Variable y metodos para el SheetAddContainer ===
   double _addressLon = 0;
@@ -99,46 +103,45 @@ class MapScreenState extends State<MapScreen> {
     }
   }
 
+  Coordenada? get _navigationReturnContainerCoordinate {
+    if (_mapSheetFlow.previous != MapSheetDestination.containerDetails) {
+      return null;
+    }
+    return _contenedorSeleccionado?.coordenada;
+  }
+
   void _agregarDireccionNueva(Contenedor contenedor) {
     _keySheetOptionsOfNavToRoute.currentState?.addContenedor(contenedor);
   }
 
-  Future<void> _getCoordenates({bool updateAddress = true}) async {
-    final ok =
-        _hasLocationPermission ||
-        await _perms.ensureWhenInUsePermission(context);
-    if (!mounted || !ok) return;
-    if (!_hasLocationPermission) setState(() => _hasLocationPermission = ok);
-
-    Map<String, double> puntos;
-    try {
-      final position = await geo.Geolocator.getCurrentPosition(
-        locationSettings: const geo.LocationSettings(
-          accuracy: geo.LocationAccuracy.high,
-        ),
-      );
-      puntos = <String, double>{
-        'lon': position.longitude,
-        'lat': position.latitude,
-      };
-    } catch (_) {
+  Future<void> _updateUserPoint() async {
+    final coordinator = _nativeMapCoordinator;
+    if (!_hasLocationPermission) return;
+    if (!coordinator.hasNavigationBridge && defaultTargetPlatform == TargetPlatform.iOS) {
       return;
     }
-    if (!mounted) return;
 
-    setState(() {
-      final lon = puntos['lon'] ?? _addressLon;
-      final lat = puntos['lat'] ?? _addressLat;
-      if (updateAddress) {
-        _addressLon = lon;
-        _addressLat = lat;
+    try {
+      var point = await coordinator.getNavigationUserPoint();
+      if (point == null) {
+        final position = await geo.Geolocator.getCurrentPosition(
+          locationSettings: const geo.LocationSettings(
+            accuracy: geo.LocationAccuracy.high,
+            timeLimit: Duration(seconds: 10),
+          ),
+        );
+        point = {'lon': position.longitude, 'lat': position.latitude};
       }
-      _userPoint = <String, double>{'lon': lon, 'lat': lat};
-    });
+      if (!mounted) return;
+      final userPoint = point;
+      setState(() => _userPoint = userPoint);
+    } on Exception {
+      return;
+    }
   }
 
   Future<String> _getDistanceToContainer(Contenedor container) async {
-    await _getCoordenates(updateAddress: false);
+    await _updateUserPoint();
 
     final userLatitude = _userPoint['lat'];
     final userLongitude = _userPoint['lon'];
@@ -161,7 +164,16 @@ class MapScreenState extends State<MapScreen> {
   }
 
   // Callback que recibe el contenedor tocado desde MapController
-  void _onContenedorTap(Contenedor c) {
+  Future<void> _onContenedorTap(Contenedor c) async {
+    final coord = c.coordenada;
+    if (coord != null) {
+      await _nativeMapCoordinator.centerOnCoordinate(
+        latitude: coord.latitud,
+        longitude: coord.longitud,
+      );
+      if (!mounted) return;
+    }
+
     _mapSheetFlow.startContainerDetailsFromMap();
     setState(() {
       _contenedorSeleccionado = c;
@@ -226,7 +238,8 @@ class MapScreenState extends State<MapScreen> {
 
   Future<void> _onMapboxNavigationMapReady( MapboxNavigationMapViewBridge bridge, ) async {
     await _nativeMapCoordinator.attachNavigationMapBridge(bridge);
-    await _runPendingQuickAction();
+    if (!mounted) return;
+    await Future.wait([_updateUserPoint(), _runPendingQuickAction()]);
   }
 
   Future<void> _onMapboxContainerPinsReady( MapboxContainerPinsBridge bridge, ) async {
@@ -260,28 +273,54 @@ class MapScreenState extends State<MapScreen> {
 
   Future<void> _paintNativeRoute({required String profile, List<Map<String, double>>? routePoints}) async {
     final nativeMapCoordinator = _nativeMapCoordinator;
-    if (!nativeMapCoordinator.hasNavigationBridge) return;
-
-    if (_userPoint['lat'] == 0 || _userPoint['lon'] == 0) {
-      await _getCoordenates(updateAddress: false);
+    final request = ++_previewRequest;
+    if (!nativeMapCoordinator.hasNavigationBridge) {
+      _showRouteMessage('El mapa todavía se está preparando. Volvé a intentar.');
+      return;
     }
+    try {
+      if (_userPoint['lat'] == 0 && _userPoint['lon'] == 0) {
+        await _updateUserPoint();
+      }
+      if (!mounted || request != _previewRequest ||
+          _mapSheetFlow.current != MapSheetDestination.navigation) {
+        return;
+      }
+      final lat = _userPoint['lat']!;
+      final lon = _userPoint['lon']!;
+      if (lat == 0 && lon == 0) {
+        _showRouteMessage('No pudimos obtener tu ubicación. Revisá el permiso y volvé a elegir el tipo de recorrido.');
+        return;
+      }
 
-    final originLatitude = _userPoint['lat'];
-    final originLongitude = _userPoint['lon'];
-    if (originLatitude == null || originLongitude == null) return;
-    if (originLatitude == 0 && originLongitude == 0) return;
-    if (_addressLat == 0 && _addressLon == 0) return;
+      _keySheetOptionsOfNavToRoute.currentState?.reportPreviewSheetMetrics();
+      await nativeMapCoordinator.previewRoute(
+        originLatitude: lat,
+        originLongitude: lon,
+        destinationLatitude: _addressLat,
+        destinationLongitude: _addressLon,
+        profile: profile,
+        routePoints: routePoints,
+      );
+    } on PlatformException catch (error) {
+      if (mounted && request == _previewRequest) {
+        _showRouteMessage(error.message ?? 'No se pudo calcular la ruta.');
+      }
+    }
+  }
 
-    _keySheetOptionsOfNavToRoute.currentState?.reportPreviewSheetMetrics();
+  Future<void> _startNavigation() async {
+    try {
+      await _nativeMapCoordinator.startNavigation();
+    } on PlatformException catch (error) {
+      if (mounted) _showRouteMessage(error.message ?? 'No se pudo iniciar la ruta.');
+    }
+  }
 
-    await nativeMapCoordinator.previewRoute(
-      originLatitude: originLatitude,
-      originLongitude: originLongitude,
-      destinationLatitude: _addressLat,
-      destinationLongitude: _addressLon,
-      profile: profile,
-      routePoints: routePoints,
-    );
+  void _showRouteMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _showUserZone(double sheetHeight) async {
@@ -303,7 +342,7 @@ class MapScreenState extends State<MapScreen> {
 
       if (ok) {
         if (!mounted) return;
-        await _getCoordenates(updateAddress: false);
+        await _updateUserPoint();
       }
     });
   }
@@ -314,7 +353,7 @@ class MapScreenState extends State<MapScreen> {
     setState(() => _hasLocationPermission = ok);
     if (ok) {
       if (!mounted) return;
-      await _getCoordenates(updateAddress: false);
+      await _updateUserPoint();
     }
   }
 
@@ -506,10 +545,25 @@ class MapScreenState extends State<MapScreen> {
                 destinationPoint: <String, double>{'lon': _addressLon, 'lat': _addressLat},
                 generateRoute: _paintNativeRoute,
                 onPreviewSheetMetricsChanged: nativeMapCoordinator.updateNavigationPreviewSheetInset,
-                iniciarRuta: nativeMapCoordinator.startNavigation,
+                iniciarRuta: _startNavigation,
                 navigationPayload: nativeMapCoordinator.navigationPayload,
-                cancelNavigation: nativeMapCoordinator.cancelNavigation,
-                cancelSetCamera: _centerNativeTurnByTurnCamera,
+                cancelNavigation: () {
+                  _previewRequest++;
+                  return nativeMapCoordinator.cancelNavigation(
+                    cameraCenter: _navigationReturnContainerCoordinate,
+                  );
+                },
+                cancelSetCamera: () async {
+                  final coord = _navigationReturnContainerCoordinate;
+                  if (coord == null) {
+                    await _centerNativeTurnByTurnCamera();
+                    return;
+                  }
+                  await nativeMapCoordinator.centerOnCoordinate(
+                    latitude: coord.latitud,
+                    longitude: coord.longitud,
+                  );
+                },
                 onNavigateBack: _returnToPreviousSheetFromNavigation,
               ),
               childSearchBar: SheetSearchBar(
