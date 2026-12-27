@@ -1,3 +1,4 @@
+import 'package:eco_ushuaia/features/calendar/domain/entities/recordatorio_personal.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/calendar_option_dropdown.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/widgets_of_reminder/button_selected.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/widgets_of_reminder/description_of_reminder.dart';
@@ -6,11 +7,30 @@ import 'package:eco_ushuaia/features/calendar/presentation/widgets/widgets_of_re
 import 'package:flutter/material.dart';
 
 class ContentOfReminderTimeAndDateValues {
+  static const repeatOptions = {
+    'No repetir': FrecuenciaRecordatorio.ninguna,
+    'Todos los días': FrecuenciaRecordatorio.diaria,
+    'Cada semana': FrecuenciaRecordatorio.semanal,
+    'Cada mes': FrecuenciaRecordatorio.mensual,
+  };
+  static const notificationOptions = {
+    'En el momento': 0,
+    '5 minutos antes': 5,
+    '10 minutos antes': 10,
+    '15 minutos antes': 15,
+    '30 minutos antes': 30,
+    '1 hora antes': 60,
+    '2 horas antes': 120,
+  };
+
   final String reminderTitle;
   final String reminderDescription;
   final DateTime selectedDateTime;
   final String? selectedRepeatOption;
   final String? selectedNotificationOption;
+
+  FrecuenciaRecordatorio get frecuencia => repeatOptions[selectedRepeatOption] ?? FrecuenciaRecordatorio.ninguna;
+  int? get avisoPrevioMinutos => notificationOptions[selectedNotificationOption];
 
   const ContentOfReminderTimeAndDateValues({
     required this.reminderTitle,
@@ -31,22 +51,6 @@ class ContentOfReminderTimeAndDate extends StatefulWidget {
 
 class ContentOfReminderTimeAndDateState
     extends State<ContentOfReminderTimeAndDate> {
-  static const List<String> _reminderRepeatOptions = [
-    'No repetir',
-    'Todos los días',
-    'Cada semana',
-    'Cada mes',
-  ];
-  static const List<String> _reminderNotificationOptions = [
-    'En el momento',
-    '5 minutos antes',
-    '10 minutos antes',
-    '15 minutos antes',
-    '30 minutos antes',
-    '1 hora antes',
-    '2 horas antes',
-  ];
-
   final TitleOfReminderController _titleOfReminderController =
       TitleOfReminderController();
   final DescriptionOfReminderController _descriptionOfReminderController =
@@ -132,7 +136,7 @@ class ContentOfReminderTimeAndDateState
           subtitle: _selectedRepeatOption ?? 'Seleccioná una frecuencia',
           icon: Icons.repeat,
           expandedChild: _buildSelectableOptions(
-            options: _reminderRepeatOptions,
+            options: ContentOfReminderTimeAndDateValues.repeatOptions.keys,
             selectedOption: _selectedRepeatOption,
             onOptionSelected: (option) {
               setState(() => _selectedRepeatOption = option);
@@ -146,7 +150,7 @@ class ContentOfReminderTimeAndDateState
           subtitle: _selectedNotificationOption ?? 'Seleccioná cuándo avisarte',
           icon: Icons.notifications_outlined,
           expandedChild: _buildSelectableOptions(
-            options: _reminderNotificationOptions,
+            options: ContentOfReminderTimeAndDateValues.notificationOptions.keys,
             selectedOption: _selectedNotificationOption,
             onOptionSelected: (option) {
               setState(() => _selectedNotificationOption = option);
@@ -158,7 +162,7 @@ class ContentOfReminderTimeAndDateState
   }
 
   Widget _buildSelectableOptions({
-    required List<String> options,
+    required Iterable<String> options,
     required String? selectedOption,
     required ValueChanged<String> onOptionSelected,
   }) {

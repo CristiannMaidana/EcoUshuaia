@@ -1,11 +1,14 @@
 import 'package:eco_ushuaia/core/theme/colors.dart';
 import 'package:eco_ushuaia/core/ui/widgets/barra_agarre.dart';
 import 'package:eco_ushuaia/core/ui/widgets/sheet_generic.dart';
+import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/recordatorio_personal_viewmodel.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/circle_icon.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/widgets_of_reminder/button_icon_show_text.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/widgets_of_reminder/content_of_reminder_container.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/widgets_of_reminder/content_of_reminder_time_and_date.dart';
+import 'package:eco_ushuaia/features/shell/presentation/viewmodels/usuario_viewmodel.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 enum _ReminderCategory { personal, container, collection }
 
@@ -23,6 +26,53 @@ class SheetCreateReminder extends SheetGeneric {
 
 class SheetCreateReminderState extends SheetGenericState<SheetCreateReminder> {
   _ReminderCategory _selectedCategory = _ReminderCategory.personal;
+  var _personalKey = GlobalKey<ContentOfReminderTimeAndDateState>();
+
+  Future<void> _createPersonalReminder() async {
+    final form = _personalKey.currentState;
+    final reminders = context.read<RecordatorioPersonalViewModel>();
+    if (form == null || reminders.loading) return;
+
+    FocusScope.of(context).unfocus();
+    final user = context.read<UsuarioViewModel>();
+    if (!user.hasUsuario) {
+      await user.load();
+      if (!mounted || !form.mounted || !isExpandedSheet() || reminders.loading) {
+        return;
+      }
+    }
+
+    final values = form.reminderValues;
+    final created = await reminders.create(
+      idUsuario: user.usuario?.idUsuario,
+      titulo: values.reminderTitle,
+      descripcion: values.reminderDescription,
+      fechaHora: values.selectedDateTime,
+      frecuencia: values.frecuencia,
+      avisoPrevioMinutos: values.avisoPrevioMinutos,
+    );
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    if (created == null) {
+      final error = reminders.error;
+      if (error != null) messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+
+    setState(() {
+      _personalKey = GlobalKey<ContentOfReminderTimeAndDateState>();
+    });
+    collapseSheet();
+    messenger.showSnackBar(const SnackBar(content: Text('Recordatorio creado.')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final saving =
+        context.watch<RecordatorioPersonalViewModel?>()?.loading ?? false;
+    return AbsorbPointer(absorbing: saving, child: super.build(context));
+  }
 
   void _selectCategory(_ReminderCategory category) {
     if (_selectedCategory == category) return;
@@ -115,7 +165,7 @@ class SheetCreateReminderState extends SheetGenericState<SheetCreateReminder> {
             const SizedBox(height: 16),
             switch (_selectedCategory) {
               _ReminderCategory.personal =>
-                const ContentOfReminderTimeAndDate(),
+                ContentOfReminderTimeAndDate(key: _personalKey),
               _ReminderCategory.container => const ContentOfReminderContainer(),
               _ReminderCategory.collection => const _CollectionReminderNotice(),
             },
@@ -128,15 +178,21 @@ class SheetCreateReminderState extends SheetGenericState<SheetCreateReminder> {
   @override
   Widget? footerOfSheet(BuildContext context) {
     if (_selectedCategory == _ReminderCategory.collection) return null;
+    final personal = _selectedCategory == _ReminderCategory.personal;
+    final loading =
+        personal && (context.watch<UsuarioViewModel?>()?.loading ?? false);
+    final saving = personal &&
+        (context.watch<RecordatorioPersonalViewModel?>()?.loading ?? false);
+    final onCreate = personal ? _createPersonalReminder : collapseSheet;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
       child: ElevatedButton(
-        onPressed: collapseSheet,
+        onPressed: loading || saving ? null : onCreate,
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(double.infinity, 48),
         ),
-        child: const Text('Crear recordatorio'),
+        child: Text(saving ? 'Guardando…' : 'Crear recordatorio'),
       ),
     );
   }
