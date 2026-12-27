@@ -1,0 +1,19 @@
+import 'package:eco_ushuaia/features/calendar/data/models/recordatorio_personal_dto.dart';
+import 'package:eco_ushuaia/features/calendar/data/sources/recordatorio_personal_remote_data_source.dart';
+import 'package:eco_ushuaia/features/calendar/domain/entities/recordatorio_personal.dart';
+import 'package:eco_ushuaia/features/calendar/domain/repositories/recordatorio_personal_repository.dart';
+
+class RecordatorioPersonalRepositoryImp
+    implements RecordatorioPersonalRepository {
+  final RecordatorioPersonalRemoteDataSource remote;
+
+  RecordatorioPersonalRepositoryImp(this.remote);
+
+  @override
+  Future<RecordatorioPersonal> create(RecordatorioPersonal recordatorio) async {
+    final dto = await remote.create(
+      RecordatorioPersonalDto.fromEntity(recordatorio),
+    );
+    return dto.toEntity();
+  }
+}
