@@ -7,6 +7,19 @@ class RecordatorioPersonalRemoteDataSource {
 
   RecordatorioPersonalRemoteDataSource(this.api);
 
+  Future<List<RecordatorioPersonalDto>> listByUsuario(int idUsuario) async {
+    final data = await api.get('/recordatorio_personal/');
+    final rows = data is Map ? data['results'] : data;
+    if (rows is! List) {
+      throw ParseException('Respuesta de recordatorios inválida.');
+    }
+    return rows
+        .cast<Map<String, dynamic>>()
+        .where((row) => row['id_usuario_recordatorio_personal'] == idUsuario)
+        .map(RecordatorioPersonalDto.fromJson)
+        .toList(growable: false);
+  }
+
   Future<RecordatorioPersonalDto> create(RecordatorioPersonalDto dto) async {
     final data = await api.post(
       '/recordatorio_personal/',

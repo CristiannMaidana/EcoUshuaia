@@ -10,6 +10,12 @@ class RecordatorioPersonalRepositoryImp
   RecordatorioPersonalRepositoryImp(this.remote);
 
   @override
+  Future<List<RecordatorioPersonal>> listByUsuario(int idUsuario) async {
+    final dtos = await remote.listByUsuario(idUsuario);
+    return dtos.map((dto) => dto.toEntity()).toList(growable: false);
+  }
+
+  @override
   Future<RecordatorioPersonal> create(RecordatorioPersonal recordatorio) async {
     final dto = await remote.create(
       RecordatorioPersonalDto.fromEntity(recordatorio),
