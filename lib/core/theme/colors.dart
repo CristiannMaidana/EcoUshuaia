@@ -6,6 +6,8 @@ const Color azulBrillante = Color(0xFF90CAF9);
 
 const Color rojoError = Color(0xFFEF9A9A);
 
+const Color colorRecordatorioPersonal = Color(0xFFDB2777);
+
 const Color colorNegro = Colors.black;
 
 const Color verde500 = Color(0xFF22C55E);
