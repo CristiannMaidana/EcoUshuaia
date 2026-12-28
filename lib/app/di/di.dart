@@ -17,7 +17,6 @@ import 'package:eco_ushuaia/features/calendar/domain/repositories/calendario_rep
 import 'package:eco_ushuaia/features/calendar/domain/repositories/categoria_noticias_repositories.dart';
 import 'package:eco_ushuaia/features/calendar/domain/repositories/recordatorio_personal_repository.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/calendario_viewmodel.dart';
-import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/recordatorio_personal_viewmodel.dart';
 import 'package:eco_ushuaia/features/map/data/repositories/categoria_residuos_repository_imp.dart';
 import 'package:eco_ushuaia/features/map/data/repositories/contenedor_repository_imp.dart';
 import 'package:eco_ushuaia/features/map/data/repositories/horario_recoleccion_filtros_repository_imp.dart';
@@ -145,11 +144,6 @@ List<SingleChildWidget> _calendarioProviders() => [
     RecordatorioPersonalRemoteDataSource,
     RecordatorioPersonalRepository
   >(update: (_, ds, _) => RecordatorioPersonalRepositoryImp(ds)),
-  ChangeNotifierProvider<RecordatorioPersonalViewModel>(
-    create: (ctx) => RecordatorioPersonalViewModel(
-      ctx.read<RecordatorioPersonalRepository>(),
-    ),
-  ),
 ];
 
 List<SingleChildWidget> _categoriaNoticiasProviders() => [
