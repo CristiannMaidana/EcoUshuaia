@@ -3,8 +3,10 @@ import 'package:eco_ushuaia/features/auth/domain/repositories/domicilio_reposito
 import 'package:eco_ushuaia/features/auth/presentation/viewmodels/domicilio_viewmodel.dart';
 import 'package:eco_ushuaia/core/ui/navigation/buttom_nav_bar.dart';
 import 'package:eco_ushuaia/features/calendar/domain/repositories/categoria_noticias_repositories.dart';
+import 'package:eco_ushuaia/features/calendar/domain/repositories/recordatorio_personal_repository.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/calendar_screen.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/categoria_noticias_viewmodel.dart';
+import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/recordatorio_personal_viewmodel.dart';
 import 'package:eco_ushuaia/features/home/presentation/home_screen.dart';
 import 'package:eco_ushuaia/features/map/domain/repositories/categoria_residuos_repository.dart';
 import 'package:eco_ushuaia/features/map/domain/repositories/residuo_repository.dart';
@@ -102,6 +104,13 @@ class _ContainerHomeScreenState extends State<ContainerHomeScreen> {
         ),
         ChangeNotifierProvider<UsuarioViewModel>(
           create: (ctx) => UsuarioViewModel(ctx.read<UsuarioRepository>())..load(),
+        ),
+        ChangeNotifierProxyProvider<UsuarioViewModel, RecordatorioPersonalViewModel>(
+          create: (ctx) => RecordatorioPersonalViewModel(
+            ctx.read<RecordatorioPersonalRepository>(),
+          ),
+          update: (_, usuario, reminders) =>
+              reminders!..syncWithUserId(usuario.usuario?.idUsuario),
         ),
         ChangeNotifierProxyProvider<UsuarioViewModel, DomicilioViewModel>(
           create: (ctx) => DomicilioViewModel(ctx.read<DomicilioRepository>()),
