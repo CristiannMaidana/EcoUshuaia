@@ -1,6 +1,7 @@
 import 'package:eco_ushuaia/features/calendar/domain/entities/calendarios.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/calendario_viewmodel.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/categoria_noticias_viewmodel.dart';
+import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/recordatorio_personal_viewmodel.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/calendar.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/calendar_header.dart';
 import 'package:flutter/material.dart';
@@ -27,7 +28,7 @@ class CalendarioWidgetState extends State<CalendarioWidget> {
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
   final DateTime _firstDay = DateTime.utc(2024, 1, 1);
-  final DateTime _lastDay = DateTime.utc(2027, 1, 1);
+  final DateTime _lastDay = DateTime.utc(DateTime.now().year + 1, 12, 31);
 
   bool _monthSeleceted = false;
   late int _yearSelected;
@@ -96,7 +97,8 @@ class CalendarioWidgetState extends State<CalendarioWidget> {
   }
 
   bool _hasEventsFiltered(BuildContext context, DateTime day) {
-    return _eventsOfFiltered(context, day).isNotEmpty;
+    return _eventsOfFiltered(context, day).isNotEmpty ||
+        context.read<RecordatorioPersonalViewModel>().remindersOf(day).isNotEmpty;
   }
 
   @override
@@ -134,7 +136,7 @@ class CalendarioWidgetState extends State<CalendarioWidget> {
                 rowHeight: 50,
                 headerVisible: false,
                 onDaySelected: (sel, foc) {
-                  final hasEvents = _eventsOfFiltered(context, sel).isNotEmpty;
+                  final hasEvents = _hasEventsFiltered(context, sel);
                   setState(() {
                     _selectedDay = sel;
                     _focusedDay = foc;
@@ -148,7 +150,14 @@ class CalendarioWidgetState extends State<CalendarioWidget> {
                 },
                 onPageChanged: (foc) {
                   _focusedDay = foc;
-                  context.read<CalendarioViewmodel>().setVisibleMonth(foc);
+                  final vm = context.read<CalendarioViewmodel>();
+                  final selected = vm.selectedDay;
+                  if (selected != null &&
+                      (selected.year != foc.year || selected.month != foc.month)) {
+                    _selectedDay = null;
+                    vm.setSelectedDay(null);
+                  }
+                  vm.setVisibleMonth(foc);
                 },
                 onFormatChanged: (fmt) {
                   if (_format != fmt) setState(() => _format = fmt);
@@ -225,7 +234,7 @@ class CalendarioWidgetState extends State<CalendarioWidget> {
                                 : () {
                                     setState(() {
                                       _focusedDay = DateTime(_yearSelected, month, 1);
-                                      _selectedDay = DateTime(_yearSelected, month, 1);
+                                      _selectedDay = null;
                                       _monthSeleceted = false;
                                     });
                                     final vm = context.read<CalendarioViewmodel>();

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:provider/provider.dart';
 
+import 'package:eco_ushuaia/core/theme/colors.dart';
 import 'package:eco_ushuaia/features/calendar/domain/entities/calendarios.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/categoria_noticias_viewmodel.dart';
+import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/recordatorio_personal_viewmodel.dart';
 
 class Calendar extends StatelessWidget {
   const Calendar({
@@ -51,6 +53,7 @@ class Calendar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toString();
+    final reminders = context.watch<RecordatorioPersonalViewModel>();
 
     return TableCalendar<Calendarios>(
       locale: locale,
@@ -123,7 +126,8 @@ class Calendar extends StatelessWidget {
         // Generacion de circulos de colores para eventos
         markerBuilder: (context, day, events) {
           final evs = events.cast<Calendarios>();
-          if (evs.isEmpty) return const SizedBox.shrink();
+          final personal = reminders.remindersOf(day).take(5).length;
+          if (evs.isEmpty && personal == 0) return const SizedBox.shrink();
 
           final cats = context.watch<CategoriaNoticiasViewmodel>();
 
@@ -131,8 +135,11 @@ class Calendar extends StatelessWidget {
               .map((e) => cats.colorFor(e.categoriaNoticiaId) ?? Colors.grey)
               .toList();
 
-          // Limite de 5 colores a mostrar
-          final show = colors.take(5).toList();
+          // En días con ambos tipos, reservá al menos un punto para cada uno.
+          final show = colors.take(personal > 0 ? 4 : 5).toList();
+          for (var i = 0; i < personal && show.length < 5; i++) {
+            show.add(colorRecordatorioPersonal);
+          }
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 4),
