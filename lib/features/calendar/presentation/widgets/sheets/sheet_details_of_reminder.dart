@@ -23,6 +23,25 @@ class SheetDetailsOfReminder extends SheetGeneric {
 class SheetDetailsOfReminderState extends SheetGenericState<SheetDetailsOfReminder> {
   static const _dateLocale = 'es_AR';
   ({RecordatorioPersonal reminder, DateTime date})? _selection;
+  bool _isClosing = false;
+
+  @override
+  Color get backdropColor =>
+      _isClosing ? Colors.transparent : Colors.black.withValues(alpha: 0.55);
+
+  @override
+  Future<void> collapseSheet() {
+    if (isExpandedSheet() && !_isClosing) {
+      setState(() => _isClosing = true);
+    }
+    return super.collapseSheet();
+  }
+
+  @override
+  Future<void> expandSheet() {
+    if (_isClosing) setState(() => _isClosing = false);
+    return super.expandSheet();
+  }
 
   @override
   void initState() {
