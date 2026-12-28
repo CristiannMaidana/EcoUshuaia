@@ -29,15 +29,17 @@ class _ItemsNovedadesState extends State<ItemsNovedades> with SingleTickerProvid
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toString();
     final catsVm = context.watch<CategoriaNoticiasViewmodel>();
-    final entries = <({DateTime fecha, Duration? hora, String titulo, Calendarios? noticia})>[
+    final openReminder = context.read<void Function(RecordatorioPersonal, DateTime)?>();
+    final entries = <({DateTime fecha, Duration? hora, String titulo, Calendarios? noticia, VoidCallback? onTap})>[
       for (final n in widget.listaNovedades)
-        (fecha: n.fecha, hora: n.hora, titulo: n.titulo, noticia: n),
+        (fecha: n.fecha, hora: n.hora, titulo: n.titulo, noticia: n, onTap: () => widget.expand(n)),
       for (final item in widget.recordatorios)
         (
           fecha: item.fecha,
           hora: item.reminder.horaAviso,
           titulo: item.reminder.titulo,
           noticia: null,
+          onTap: openReminder == null ? null : () => openReminder(item.reminder, item.fecha),
         ),
     ];
     if (widget.recordatorios.isNotEmpty) {
@@ -68,9 +70,7 @@ class _ItemsNovedadesState extends State<ItemsNovedades> with SingleTickerProvid
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: GestureDetector(
-                  onTap: noticia == null
-                      ? context.read<VoidCallback?>()
-                      : () => widget.expand(noticia),
+                  onTap: n.onTap,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
                     decoration: BoxDecoration(

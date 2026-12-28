@@ -1,4 +1,5 @@
 import 'package:eco_ushuaia/features/calendar/domain/entities/calendarios.dart';
+import 'package:eco_ushuaia/features/calendar/domain/entities/recordatorio_personal.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/calendario_viewmodel.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/calendar_basic.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/detail_news.dart';
@@ -47,8 +48,8 @@ class _CalenderScreenState extends State<CalenderScreen> {
     _sheetKey.currentState?.expand();
   }
 
-  void _openPersonalReminderDetails() {
-    _sheetDetailsOfReminderKey.currentState?.expandSheet();
+  void _openPersonalReminderDetails(RecordatorioPersonal reminder, DateTime date) {
+    _sheetDetailsOfReminderKey.currentState?.showReminder(reminder, date);
   }
 
   void _closeSheet() {
@@ -240,7 +241,7 @@ class _CalenderScreenState extends State<CalenderScreen> {
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(15, 0, 15, 3),
-                          child: Provider<VoidCallback>.value(
+                          child: Provider<void Function(RecordatorioPersonal, DateTime)>.value(
                             value: _openPersonalReminderDetails,
                             child: CustomNovedades(expand: _onNovedadTap),
                           ),
