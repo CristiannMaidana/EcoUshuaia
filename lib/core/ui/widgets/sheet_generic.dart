@@ -35,6 +35,7 @@ abstract class SheetGenericState<T extends SheetGeneric> extends State<T> {
   double get snapMidpoint => (initialChildSize + maxChildSize) / 2;
   double get fadeStartSheetSize => initialChildSize + 0.17;
   double get fadeEndSheetSize => maxChildSize;
+  Color? get backdropColor => null;
 
   /// Opacity used while the sheet grows from its collapsed size.
   ///
@@ -155,6 +156,7 @@ abstract class SheetGenericState<T extends SheetGeneric> extends State<T> {
 
   @override
   Widget build(BuildContext context) {
+    final backdropColor = this.backdropColor;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -163,7 +165,9 @@ abstract class SheetGenericState<T extends SheetGeneric> extends State<T> {
           GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: onTapOutsideSheet,
-            child: const SizedBox.expand(),
+            child: backdropColor == null
+                ? const SizedBox.expand()
+                : ColoredBox(color: backdropColor),
           ),
 
         // The draggable sheet itself.
