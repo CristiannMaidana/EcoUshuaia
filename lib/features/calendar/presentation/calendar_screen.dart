@@ -5,6 +5,7 @@ import 'package:eco_ushuaia/features/calendar/presentation/widgets/detail_news.d
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/drag_sheet_container.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/sheet_of_type_of_news.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/sheets/sheet_create_reminder.dart';
+import 'package:eco_ushuaia/features/calendar/presentation/widgets/sheets/sheet_details_of_reminder.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/sheets/sheet_of_edit_reminder.dart';
 import 'package:eco_ushuaia/features/news/presentation/widgets/list_news.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,7 @@ class _CalenderScreenState extends State<CalenderScreen> {
   final GlobalKey<SheetOfTypeOfNewsState> _sheetOfTypeOfNewsKey = GlobalKey<SheetOfTypeOfNewsState>();
   final GlobalKey<SheetCreateReminderState> _sheetCreateReminderKey = GlobalKey<SheetCreateReminderState>();
   final GlobalKey<SheetOfEditReminderState> _sheetEditReminderKey = GlobalKey<SheetOfEditReminderState>();
+  final _sheetDetailsOfReminderKey = GlobalKey<SheetDetailsOfReminderState>();
 
   Calendarios? _selectedCal;
 
@@ -43,6 +45,10 @@ class _CalenderScreenState extends State<CalenderScreen> {
   void _onNovedadTap(Calendarios c) {
     setState(() => _selectedCal = c);
     _sheetKey.currentState?.expand();
+  }
+
+  void _openPersonalReminderDetails() {
+    _sheetDetailsOfReminderKey.currentState?.expandSheet();
   }
 
   void _closeSheet() {
@@ -234,7 +240,10 @@ class _CalenderScreenState extends State<CalenderScreen> {
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(15, 0, 15, 3),
-                          child: CustomNovedades(expand: _onNovedadTap),
+                          child: Provider<VoidCallback>.value(
+                            value: _openPersonalReminderDetails,
+                            child: CustomNovedades(expand: _onNovedadTap),
+                          ),
                         ),
                       ),
                     ],
@@ -263,6 +272,8 @@ class _CalenderScreenState extends State<CalenderScreen> {
             SheetOfEditReminder(
               key: _sheetEditReminderKey,
             ),
+
+            SheetDetailsOfReminder(key: _sheetDetailsOfReminderKey),
           ],
         ),
       ),

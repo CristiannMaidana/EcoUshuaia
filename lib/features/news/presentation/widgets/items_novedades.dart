@@ -68,7 +68,9 @@ class _ItemsNovedadesState extends State<ItemsNovedades> with SingleTickerProvid
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: GestureDetector(
-                  onTap: noticia == null ? null : () => widget.expand(noticia),
+                  onTap: noticia == null
+                      ? context.read<VoidCallback?>()
+                      : () => widget.expand(noticia),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
                     decoration: BoxDecoration(
