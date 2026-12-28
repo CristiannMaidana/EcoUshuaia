@@ -22,4 +22,17 @@ class RecordatorioPersonal {
     required this.activo,
     required this.idUsuarioRecordatorioPersonal,
   });
+
+  bool occursOn(DateTime day) {
+    final date = DateTime(day.year, day.month, day.day);
+    if (date == fechaInicio) return true;
+    if (!activo || date.isBefore(fechaInicio)) return false;
+
+    return switch (frecuencia) {
+      FrecuenciaRecordatorio.ninguna => false,
+      FrecuenciaRecordatorio.diaria => true,
+      FrecuenciaRecordatorio.semanal => date.weekday == fechaInicio.weekday,
+      FrecuenciaRecordatorio.mensual => date.day == fechaInicio.day,
+    };
+  }
 }
