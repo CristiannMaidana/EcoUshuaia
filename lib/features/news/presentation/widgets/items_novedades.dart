@@ -1,5 +1,6 @@
 import 'package:eco_ushuaia/core/theme/colors.dart';
 import 'package:eco_ushuaia/features/calendar/domain/entities/calendarios.dart';
+import 'package:eco_ushuaia/features/calendar/domain/entities/recordatorio_personal.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/categoria_noticias_viewmodel.dart';
 import 'package:flutter/material.dart';
 // ignore: depend_on_referenced_packages
@@ -8,11 +9,13 @@ import 'package:provider/provider.dart';
 
 class ItemsNovedades extends StatefulWidget{
   final List<Calendarios> listaNovedades;
+  final List<({DateTime fecha, RecordatorioPersonal reminder})> recordatorios;
   final ValueChanged<Calendarios> expand;
 
   const ItemsNovedades({
     super.key,
     required this.listaNovedades,
+    this.recordatorios = const [],
     required this.expand,
   });
 
@@ -26,22 +29,46 @@ class _ItemsNovedadesState extends State<ItemsNovedades> with SingleTickerProvid
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toString();
     final catsVm = context.watch<CategoriaNoticiasViewmodel>();
+    final entries = <({DateTime fecha, Duration? hora, String titulo, Calendarios? noticia})>[
+      for (final n in widget.listaNovedades)
+        (fecha: n.fecha, hora: n.hora, titulo: n.titulo, noticia: n),
+      for (final item in widget.recordatorios)
+        (
+          fecha: item.fecha,
+          hora: item.reminder.horaAviso,
+          titulo: item.reminder.titulo,
+          noticia: null,
+        ),
+    ];
+    if (widget.recordatorios.isNotEmpty) {
+      entries.sort((a, b) {
+        final date = a.fecha.compareTo(b.fecha);
+        if (date != 0) return date;
+        return (a.hora ?? Duration.zero).compareTo(b.hora ?? Duration.zero);
+      });
+    }
 
     return Column(
       children: [
-        ...List.generate(widget.listaNovedades.length, (index) {
-          final n = widget.listaNovedades[index];
+        ...List.generate(entries.length, (index) {
+          final n = entries[index];
+          final noticia = n.noticia;
           final mes = DateFormat.MMM(locale).format(n.fecha);
           final dia = n.fecha.day.toString().padLeft(2, '0');
-          final hora ='${n.hora.inHours.toString().padLeft(2, '0')}:${(n.hora.inMinutes % 60).toString().padLeft(2, '0')}';
-          final colorCategoria = catsVm.colorFor(n.categoriaNoticiaId) ?? camarone600;
+          final time = n.hora;
+          final hora = time == null
+              ? 'Sin hora'
+              : '${time.inHours.toString().padLeft(2, '0')}:${(time.inMinutes % 60).toString().padLeft(2, '0')}';
+          final colorCategoria = noticia == null
+              ? colorRecordatorioPersonal
+              : catsVm.colorFor(noticia.categoriaNoticiaId) ?? camarone600;
       
           return Column(
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: GestureDetector(
-                  onTap: () => widget.expand(n),
+                  onTap: noticia == null ? null : () => widget.expand(noticia),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
                     decoration: BoxDecoration(
@@ -88,10 +115,17 @@ class _ItemsNovedadesState extends State<ItemsNovedades> with SingleTickerProvid
                                     style: Theme.of(context).textTheme.bodyMedium
                                   ),
                                   const SizedBox(width: 20),
-                                  Icon(Icons.arrow_forward_ios,
-                                    size: 16,
-                                    color: Colors.black,
-                                  ),
+                                  if (noticia == null)
+                                    const Icon(Icons.notifications_outlined,
+                                      size: 20,
+                                      color: colorRecordatorioPersonal,
+                                      semanticLabel: 'Recordatorio personal',
+                                    )
+                                  else
+                                    Icon(Icons.arrow_forward_ios,
+                                      size: 16,
+                                      color: Colors.black,
+                                    ),
                                 ],
                               ),
                             ],
