@@ -14,6 +14,72 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
   String? _error;
   String? get error => _error;
 
+  int? _userId;
+  int _session = 0;
+  final Map<int, RecordatorioPersonal> _items = {};
+  bool _loadFailed = false;
+  bool get loadFailed => _loadFailed;
+
+  void syncWithUserId(int? idUsuario) {
+    if (_userId == idUsuario) return;
+    _session++;
+    _userId = idUsuario;
+    _items.clear();
+    _loading = false;
+    _error = null;
+    if (idUsuario == null) {
+      _loadFailed = false;
+      notifyListeners();
+      return;
+    }
+    load();
+  }
+
+  Future<void> load() async {
+    final id = _userId;
+    if (id == null) return;
+    final session = _session;
+    final previousIds = _items.keys.toSet();
+    _loadFailed = false;
+    notifyListeners();
+    try {
+      final result = await repo.listByUsuario(id);
+      if (session != _session) return;
+      // Conserva las altas confirmadas mientras se esperaba la respuesta.
+      _items.removeWhere((id, _) => previousIds.contains(id));
+      for (final reminder in result) {
+        _items[reminder.idRecordatorioPersonal!] = reminder;
+      }
+    } catch (_) {
+      if (session != _session) return;
+      _loadFailed = true;
+    }
+    notifyListeners();
+  }
+
+  Iterable<RecordatorioPersonal> remindersOf(DateTime day) =>
+      _items.values.where((reminder) => reminder.occursOn(day));
+
+  Iterable<({DateTime fecha, RecordatorioPersonal reminder})> occurrences(
+    DateTime month,
+    DateTime? selectedDay,
+  ) sync* {
+    final start = selectedDay ?? DateTime(month.year, month.month);
+    final end = selectedDay ?? DateTime(month.year, month.month + 1, 0);
+    for (var day = start.day; day <= end.day; day++) {
+      final date = DateTime(start.year, start.month, day);
+      for (final reminder in remindersOf(date)) {
+        yield (fecha: date, reminder: reminder);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _session++;
+    super.dispose();
+  }
+
   Future<RecordatorioPersonal?> create({
     required int? idUsuario,
     required String titulo,
@@ -36,12 +102,13 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
       return null;
     }
 
+    final session = _session;
     _loading = true;
     _error = null;
     notifyListeners();
     try {
       final nota = descripcion.trim();
-      return await repo.create(
+      final created = await repo.create(
         RecordatorioPersonal(
           titulo: nombre,
           descripcion: nota.isEmpty ? null : nota,
@@ -53,17 +120,26 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
           idUsuarioRecordatorioPersonal: idUsuario,
         ),
       );
+      if (session != _session) return null;
+      if (created.idUsuarioRecordatorioPersonal == _userId) {
+        _items[created.idRecordatorioPersonal!] = created;
+      }
+      return created;
     } on ServerException catch (e) {
-      _error = e.message;
+      if (session == _session) _error = e.message;
     } on NetworkException catch (e) {
-      _error = e.message;
+      if (session == _session) _error = e.message;
     } on ParseException catch (e) {
-      _error = e.message;
+      if (session == _session) _error = e.message;
     } catch (_) {
-      _error = 'No se pudo confirmar la creación del recordatorio.';
+      if (session == _session) {
+        _error = 'No se pudo confirmar la creación del recordatorio.';
+      }
     } finally {
-      _loading = false;
-      notifyListeners();
+      if (session == _session) {
+        _loading = false;
+        notifyListeners();
+      }
     }
     return null;
   }
