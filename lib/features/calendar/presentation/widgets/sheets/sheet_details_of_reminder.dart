@@ -11,10 +11,13 @@ import 'package:intl/intl.dart';
 class SheetDetailsOfReminder extends SheetGeneric {
   const SheetDetailsOfReminder({
     super.key,
+    required this.onEdit,
     super.initialSheetSize = 0.00,
     super.minSheetSize = 0.00,
     super.maxSheetSize = 0.82,
   });
+
+  final ValueChanged<RecordatorioPersonal> onEdit;
 
   @override
   State<SheetDetailsOfReminder> createState() => SheetDetailsOfReminderState();
@@ -52,6 +55,13 @@ class SheetDetailsOfReminderState extends SheetGenericState<SheetDetailsOfRemind
   Future<void> showReminder(RecordatorioPersonal reminder, DateTime date) {
     setState(() => _selection = (reminder: reminder, date: date));
     return expandSheet();
+  }
+
+  Future<void> _editReminder() async {
+    final selection = _selection;
+    if (selection == null || _isClosing) return;
+    await collapseSheet();
+    if (mounted && _isClosing) widget.onEdit(selection.reminder);
   }
 
   DateTime _dateAtTime(DateTime date, Duration time) => DateTime(
@@ -95,9 +105,7 @@ class SheetDetailsOfReminderState extends SheetGenericState<SheetDetailsOfRemind
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               ElevatedButton(
-                onPressed: () {
-                  // Handle edit action
-                },
+                onPressed: _editReminder,
                 child: Text('Editar'),
               ),
               CircleIcon(icon: Icons.close, onPressed: collapseSheet),
