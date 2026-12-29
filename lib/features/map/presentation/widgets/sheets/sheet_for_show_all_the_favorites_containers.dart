@@ -41,7 +41,7 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Favoritos',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                style: Theme.of(context).textTheme.displaySmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -54,10 +54,10 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
             children: [
               Row(
                 children: [
-                  const Icon(Icons.favorite, color: camarone600),
-                  const SizedBox(width: 15),
-                  Text('${favoritos.length} contenedores favoritos',
-                    style: Theme.of(context).textTheme.labelLarge,
+                  Text('${favoritos.length} contenedores',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
@@ -66,13 +66,14 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
                 child: Row(
                   children: [
                     Text('Ordenar',
-                      style: Theme.of(context,).textTheme.labelLarge?.copyWith(
-                        color: camarone600
+                      style: Theme.of(context,).textTheme.bodyLarge?.copyWith(
+                        color: camarone600,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                     
-                    const SizedBox(width: 10),
-                    const Icon(Icons.swap_vert, color: camarone600),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.swap_vert, color: camarone600, size: 25),
                   ],
                 ),
               ),
@@ -124,5 +125,42 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
   }
 
   @override
-  Widget? footerOfSheet(BuildContext context) => null;
+  Widget? footerOfSheet(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+      child: Column(
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: collapseSheet,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.notifications_none_outlined, size: 20),
+                  const SizedBox(width: 10),
+                  const Text('Crear aviso de disponibilidad'),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: collapseSheet,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.map_outlined, color: Colors.white, size: 20),
+                  SizedBox(width: 10),
+                  Text('Ver favoritos en el mapa'),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
