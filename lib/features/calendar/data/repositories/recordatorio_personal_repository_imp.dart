@@ -35,4 +35,7 @@ class RecordatorioPersonalRepositoryImp
     final dto = await remote.update(original.idRecordatorioPersonal!, changes);
     return dto.toEntity();
   }
+
+  @override
+  Future<void> delete(int id) => remote.delete(id);
 }

@@ -9,4 +9,6 @@ abstract class RecordatorioPersonalRepository {
     RecordatorioPersonal original,
     RecordatorioPersonal edited,
   );
+
+  Future<void> delete(int id);
 }

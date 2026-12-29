@@ -45,4 +45,8 @@ class RecordatorioPersonalRemoteDataSource {
     }
     return RecordatorioPersonalDto.fromJson(data);
   }
+
+  Future<void> delete(int id) async {
+    await api.delete('/recordatorio_personal/$id/');
+  }
 }

@@ -17,6 +17,7 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
   int? _userId;
   int _session = 0;
   final Map<int, RecordatorioPersonal> _items = {};
+  final Set<int> _deletedIds = {};
   bool _loadFailed = false;
   bool get loadFailed => _loadFailed;
 
@@ -25,6 +26,7 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
     _session++;
     _userId = idUsuario;
     _items.clear();
+    _deletedIds.clear();
     _loading = false;
     _error = null;
     if (idUsuario == null) {
@@ -48,7 +50,8 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
       // Conserva altas y ediciones confirmadas mientras se esperaba la lista.
       _items.removeWhere((id, item) => identical(previous[id], item));
       for (final reminder in result) {
-        _items.putIfAbsent(reminder.idRecordatorioPersonal!, () => reminder);
+        final id = reminder.idRecordatorioPersonal!;
+        if (!_deletedIds.contains(id)) _items.putIfAbsent(id, () => reminder);
       }
     } catch (_) {
       if (session != _session) return;
@@ -59,6 +62,41 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
 
   Iterable<RecordatorioPersonal> remindersOf(DateTime day) =>
       _items.values.where((reminder) => reminder.occursOn(day));
+
+  Future<bool> delete(RecordatorioPersonal reminder) async {
+    if (_loading) return false;
+    final id = reminder.idRecordatorioPersonal;
+    if (id == null || reminder.idUsuarioRecordatorioPersonal != _userId ||
+        !_items.containsKey(id)) {
+      _error = 'El recordatorio ya no está disponible.';
+      notifyListeners();
+      return false;
+    }
+
+    final session = _session;
+    _loading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      await repo.delete(id);
+      if (session != _session) return false;
+      _deletedIds.add(id);
+      _items.remove(id);
+      return true;
+    } on ServerException catch (e) {
+      if (session == _session) _error = e.message;
+    } on NetworkException catch (e) {
+      if (session == _session) _error = e.message;
+    } catch (_) {
+      if (session == _session) _error = 'No se pudo eliminar el recordatorio.';
+    } finally {
+      if (session == _session) {
+        _loading = false;
+        notifyListeners();
+      }
+    }
+    return false;
+  }
 
   Iterable<({DateTime fecha, RecordatorioPersonal reminder})> occurrences(
     DateTime month,

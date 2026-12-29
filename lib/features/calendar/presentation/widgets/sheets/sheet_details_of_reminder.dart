@@ -1,12 +1,14 @@
 import 'package:eco_ushuaia/core/theme/colors.dart';
 import 'package:eco_ushuaia/core/ui/widgets/barra_agarre.dart';
 import 'package:eco_ushuaia/features/calendar/domain/entities/recordatorio_personal.dart';
+import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/recordatorio_personal_viewmodel.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/circle_icon.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/line_divider.dart';
 import 'package:flutter/material.dart';
 import 'package:eco_ushuaia/core/ui/widgets/sheet_generic.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 class SheetDetailsOfReminder extends SheetGeneric {
   const SheetDetailsOfReminder({
@@ -64,6 +66,22 @@ class SheetDetailsOfReminderState extends SheetGenericState<SheetDetailsOfRemind
     if (mounted && _isClosing) widget.onEdit(selection.reminder);
   }
 
+  Future<void> _deleteReminder() async {
+    final reminder = _selection?.reminder;
+    final reminders = context.read<RecordatorioPersonalViewModel>();
+    if (reminder == null || _isClosing || reminders.loading) return;
+    final deleted = await reminders.delete(reminder);
+    if (!mounted || _isClosing || !isExpandedSheet() ||
+        _selection?.reminder.idRecordatorioPersonal != reminder.idRecordatorioPersonal) {
+      return;
+    }
+    if (deleted) {
+      await collapseSheet();
+    } else if (reminders.error case final message?) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
   DateTime _dateAtTime(DateTime date, Duration time) => DateTime(
     date.year,
     date.month,
@@ -105,7 +123,7 @@ class SheetDetailsOfReminderState extends SheetGenericState<SheetDetailsOfRemind
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               ElevatedButton(
-                onPressed: _editReminder,
+                onPressed: context.watch<RecordatorioPersonalViewModel>().loading ? null : _editReminder,
                 child: Text('Editar'),
               ),
               CircleIcon(icon: Icons.close, onPressed: collapseSheet),
@@ -291,7 +309,7 @@ class SheetDetailsOfReminderState extends SheetGenericState<SheetDetailsOfRemind
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: context.watch<RecordatorioPersonalViewModel>().loading ? null : _deleteReminder,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
