@@ -68,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 border: Border.all(width: .3, color: Colors.grey[400]!),
               ),
               child: IconButton(
-                icon: const Icon(Icons.notifications_outlined, size: 40,),
+                icon: const Icon(Icons.notifications_outlined, size: 30,),
                 onPressed: () {},
               ),
             ),
