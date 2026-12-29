@@ -19,7 +19,7 @@ class SheetOfZonesOfMap extends SheetGeneric {
   const SheetOfZonesOfMap({
     super.key,
     super.initialSheetSize = 0.00,
-    super.minSheetSize = 0.47,
+    super.minSheetSize = 0.60,
     super.maxSheetSize = 0.60,
     required this.onHideZones,
     required this.onShowAllZones,
