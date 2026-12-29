@@ -7,24 +7,22 @@ import 'package:eco_ushuaia/features/shell/presentation/viewmodels/usuario_viewm
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-enum _ZoneSheetMode { hidden, all, mine, affected }
+enum _ZoneSheetMode { hidden, all, mine }
 
 class SheetOfZonesOfMap extends SheetGeneric {
   final Future<void> Function(double sheetHeight) onHideZones;
   final Future<void> Function(double sheetHeight) onShowAllZones;
   final Future<void> Function(double sheetHeight) onShowMyZone;
-  final Future<void> Function(double sheetHeight) onShowAffectedZones;
   final Future<void> Function() backToUserLocation;
 
   const SheetOfZonesOfMap({
     super.key,
     super.initialSheetSize = 0.00,
-    super.minSheetSize = 0.60,
-    super.maxSheetSize = 0.60,
+    super.minSheetSize = 0.50,
+    super.maxSheetSize = 0.50,
     required this.onHideZones,
     required this.onShowAllZones,
     required this.onShowMyZone,
-    required this.onShowAffectedZones,
     required this.backToUserLocation,
   });
 
@@ -156,7 +154,6 @@ class SheetOfZonesOfMapState extends SheetGenericState<SheetOfZonesOfMap> {
       _ZoneSheetMode.hidden => widget.onHideZones,
       _ZoneSheetMode.all => widget.onShowAllZones,
       _ZoneSheetMode.mine => widget.onShowMyZone,
-      _ZoneSheetMode.affected => widget.onShowAffectedZones,
     };
 
     await action(sheetHeight);
@@ -277,11 +274,6 @@ class SheetOfZonesOfMapState extends SheetGenericState<SheetOfZonesOfMap> {
         mode: _ZoneSheetMode.hidden,
         title: 'Ocultar zonas',
         subtitle: 'Oculta las zonas del mapa.',
-      ),
-      _ZoneOptionData(
-        mode: _ZoneSheetMode.affected,
-        title: 'Elegir zonas',
-        subtitle: 'Seleccioná las zonas que querés ver en el mapa.',
       ),
     ];
 

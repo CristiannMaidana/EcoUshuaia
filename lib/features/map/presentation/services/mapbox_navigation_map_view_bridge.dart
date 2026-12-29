@@ -238,21 +238,6 @@ class MapboxNavigationMapViewBridge {
     return _invokeMap('showMyZone', args);
   }
 
-  Future<Map<String, dynamic>?> showAffectedZones({
-    required List<int> zoneIds,
-    int? activeZoneId,
-    double? sheetHeight,
-  }) {
-    final args = <String, dynamic>{
-      'zoneIds': zoneIds,
-      'activeZoneId': activeZoneId,
-    };
-    if (sheetHeight != null) {
-      args['sheetHeight'] = sheetHeight;
-    }
-    return _invokeMap('showAffectedZones', args);
-  }
-
   Future<Map<String, dynamic>?> getNavigationState() {
     return _invokeMap('getNavigationState');
   }

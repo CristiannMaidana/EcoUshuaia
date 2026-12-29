@@ -622,7 +622,6 @@ class MapScreenState extends State<MapScreen> {
             onHideZones: nativeMapCoordinator.hideAllZones,
             onShowAllZones: nativeMapCoordinator.showAllZones,
             onShowMyZone: _showUserZone,
-            onShowAffectedZones: nativeMapCoordinator.showFirstTwoAffectedZones,
             backToUserLocation: _centerNativeTurnByTurnCamera,
           ),
 

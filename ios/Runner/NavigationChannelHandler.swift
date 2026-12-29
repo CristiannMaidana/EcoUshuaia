@@ -104,8 +104,6 @@ final class NavigationChannelHandler {
             showAllZones(arguments: call.arguments, result: result)
         case "showMyZone":
             showMyZone(arguments: call.arguments, result: result)
-        case "showAffectedZones":
-            showAffectedZones(arguments: call.arguments, result: result)
         case "getNavigationState":
             result(runtime.navigationCore.currentPayload())
         default:
@@ -288,23 +286,6 @@ final class NavigationChannelHandler {
         result([
             "event": "myZoneShown",
             "zoneId": zoneId
-        ])
-    }
-
-    private func showAffectedZones(arguments: Any?, result: @escaping FlutterResult) {
-        guard let args = arguments as? [String: Any],
-              let rawZoneIds = args["zoneIds"] as? [Any] ?? args["zonesIds"] as? [Any] ?? args["idsZona"] as? [Any] else {
-            result(FlutterError(code: "invalid_affected_zones_args", message: "Affected zones arguments are invalid.", details: nil))
-            return
-        }
-
-        let zoneIds = rawZoneIds.compactMap(Self.intValue)
-        let activeZoneId = Self.intValue(args["activeZoneId"] ?? args["active_zone_id"])
-        mapView?.showAffectedZones(zoneIds, activeZoneId: activeZoneId)
-        result([
-            "event": "affectedZonesShown",
-            "zoneIds": zoneIds,
-            "activeZoneId": activeZoneId as Any
         ])
     }
 

@@ -182,24 +182,6 @@ class MapNativeCoordinator extends ChangeNotifier {
     );
   }
 
-  Future<void> showFirstTwoAffectedZones(double sheetHeight) async {
-    await _pendingZonesSynchronization;
-    final zones = _zonaMapaViewModel.itemsConCoordenadas;
-    if (zones.isEmpty) return;
-
-    // La pantalla actual representa las zonas afectadas usando las dos
-    // primeras zonas disponibles.
-    final zoneIds = zones
-        .take(2)
-        .map((zone) => zone.idZona)
-        .toList(growable: false);
-    await _navigationBridge?.showAffectedZones(
-      zoneIds: zoneIds,
-      activeZoneId: zoneIds.first,
-      sheetHeight: sheetHeight,
-    );
-  }
-
   void _onContenedoresChanged() {
     _pendingContainersSynchronization = synchronizeVisibleContainersWithNativeMap();
   }

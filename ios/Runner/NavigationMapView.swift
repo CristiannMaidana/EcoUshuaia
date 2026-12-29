@@ -157,8 +157,6 @@ final class NativeMapView: UIView, FlutterPlatformView {
     private var zones: [ZonePolygonPayload] = []
     private var zoneDisplayMode: ZoneDisplayMode = .hidden
     private var myZoneId: Int?
-    private var affectedZoneIds: Set<Int> = []
-    private var activeZoneId: Int?
     private var lastZoneRenderSignature: ZoneRenderSignature?
 
     init(
@@ -357,8 +355,6 @@ final class NativeMapView: UIView, FlutterPlatformView {
     func hideZones(sheetBottomInset: CGFloat? = nil) {
         zoneDisplayMode = .hidden
         myZoneId = nil
-        affectedZoneIds.removeAll()
-        activeZoneId = nil
         renderZonesIfPossible(force: true)
         focusUserLocationForZonesIfPossible(sheetBottomInset: sheetBottomInset)
     }
@@ -366,8 +362,6 @@ final class NativeMapView: UIView, FlutterPlatformView {
     func showAllZones(sheetBottomInset: CGFloat? = nil) {
         zoneDisplayMode = .all
         myZoneId = nil
-        affectedZoneIds.removeAll()
-        activeZoneId = nil
         renderZonesIfPossible(force: true)
         focusZonesOverviewIfPossible(
             visibleZonesForCurrentState(),
@@ -379,23 +373,12 @@ final class NativeMapView: UIView, FlutterPlatformView {
     func showMyZone(_ zoneId: Int, sheetBottomInset: CGFloat? = nil) {
         zoneDisplayMode = .myZone
         myZoneId = zoneId
-        affectedZoneIds.removeAll()
-        activeZoneId = zoneId
         renderZonesIfPossible(force: true)
         focusZonesOverviewIfPossible(
             visibleZonesForCurrentState(),
             sheetBottomInset: sheetBottomInset,
             closer: true
         )
-    }
-
-    func showAffectedZones(_ zoneIds: [Int], activeZoneId: Int? = nil) {
-        let ids = zoneIds.filter { $0 > 0 }
-        zoneDisplayMode = .affected
-        myZoneId = nil
-        affectedZoneIds = Set(ids)
-        self.activeZoneId = activeZoneId ?? ids.first
-        renderZonesIfPossible(force: true)
     }
 
     func followActiveNavigation() {
@@ -1016,26 +999,16 @@ final class NativeMapView: UIView, FlutterPlatformView {
                 return []
             }
             return zones.filter { $0.idZona == myZoneId }
-        case .affected:
-            guard !affectedZoneIds.isEmpty else {
-                return []
-            }
-            return zones.filter { affectedZoneIds.contains($0.idZona) }
         }
     }
 
     private func activeZonesForCurrentState() -> [ZonePolygonPayload] {
         switch zoneDisplayMode {
         case .myZone:
-            guard let activeZoneId else {
+            guard let myZoneId else {
                 return []
             }
-            return zones.filter { $0.idZona == activeZoneId }
-        case .affected:
-            guard let activeZoneId else {
-                return []
-            }
-            return zones.filter { $0.idZona == activeZoneId }
+            return zones.filter { $0.idZona == myZoneId }
         case .all, .hidden:
             return []
         }
@@ -1087,7 +1060,6 @@ private enum ZoneDisplayMode {
     case hidden
     case all
     case myZone
-    case affected
 }
 
 private struct ZoneRenderSignature: Equatable {
