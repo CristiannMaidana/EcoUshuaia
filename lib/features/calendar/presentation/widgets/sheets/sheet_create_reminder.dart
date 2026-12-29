@@ -80,6 +80,12 @@ class SheetCreateReminderState extends SheetGenericState<SheetCreateReminder> {
   }
 
   @override
+  Future<void> expandSheet() {
+    _selectCategory(_ReminderCategory.personal);
+    return super.expandSheet();
+  }
+
+  @override
   Widget headerOfSheet(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
