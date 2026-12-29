@@ -121,7 +121,7 @@ class SheetCreateReminderState extends SheetGenericState<SheetCreateReminder> {
 
   @override
   Widget bodyOfSheet(BuildContext context, ScrollController scrollController) {
-    return Expanded(
+    final body = Expanded(
       child: SingleChildScrollView(
         controller: scrollController,
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -173,10 +173,34 @@ class SheetCreateReminderState extends SheetGenericState<SheetCreateReminder> {
         ),
       ),
     );
+
+    final footer = _buildReminderFooter(context);
+    return Expanded(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return Column(
+            children: [
+              body,
+              if (footer != null)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+                  child: SingleChildScrollView(
+                    primary: false,
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: footer,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   @override
-  Widget? footerOfSheet(BuildContext context) {
+  Widget? footerOfSheet(BuildContext context) => null;
+
+  Widget? _buildReminderFooter(BuildContext context) {
     if (_selectedCategory == _ReminderCategory.collection) return null;
     final personal = _selectedCategory == _ReminderCategory.personal;
     final loading =
