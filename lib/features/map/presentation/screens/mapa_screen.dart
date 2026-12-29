@@ -414,6 +414,11 @@ class MapScreenState extends State<MapScreen> {
 
   bool _closingFavorites = false;
 
+  void _openContainerReminder() {
+    context.read<CalendarioViewmodel>().openFavoriteContainerReminder();
+    const ShellTabSelectionNotification(1).dispatch(context);
+  }
+
   Future<void> _finishFavorites({required bool createReminder}) async {
     if (_closingFavorites) return;
     _closingFavorites = true;
@@ -429,8 +434,7 @@ class MapScreenState extends State<MapScreen> {
       await _keySheetAllTheFavoriteContainerOfUser.currentState?.collapseSheet();
       await _keySheetFloating.currentState?.collapseSheet();
       if (!mounted || !createReminder) return;
-      context.read<CalendarioViewmodel>().openFavoriteContainerReminder();
-      const ShellTabSelectionNotification(1).dispatch(context);
+      _openContainerReminder();
     } on PlatformException catch (error) {
       if (mounted) {
         _showRouteMessage(error.message ?? 'No se pudieron mostrar los favoritos.');
@@ -632,6 +636,7 @@ class MapScreenState extends State<MapScreen> {
             generateRouteWithCar: () => _paintNativeRoute(profile: 'automobile'),
             getDistanceToSelectedContainer: () => _getDistanceToContainer(_contenedorSeleccionado!),
             onClose: _closeContainerDetailsFromFlow,
+            onRemind: _openContainerReminder,
             onCloseForNavButtonExpandSheet: () async => _keySheetFloating.currentState?.expandSheetToMidSize(),
           ),
 

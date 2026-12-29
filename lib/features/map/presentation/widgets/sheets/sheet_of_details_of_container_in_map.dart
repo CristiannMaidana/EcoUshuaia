@@ -20,6 +20,7 @@ class SheetOfDetailsOfContainerInMap extends SheetGeneric {
   final Future<void> Function()? generateRouteWithCar;
   final Future<String> Function() getDistanceToSelectedContainer;
   final VoidCallback onClose;
+  final VoidCallback onRemind;
   final Future<void> Function()? onCloseForNavButtonExpandSheet;
 
   const SheetOfDetailsOfContainerInMap({
@@ -33,6 +34,7 @@ class SheetOfDetailsOfContainerInMap extends SheetGeneric {
     required this.generateRouteWithCar,
     required this.getDistanceToSelectedContainer,
     required this.onClose,
+    required this.onRemind,
     this.onCloseForNavButtonExpandSheet,
   });
 
@@ -273,7 +275,7 @@ class SheetOfDetailsOfContainerInMapState extends SheetGenericState<SheetOfDetai
                   SizedBox(
                     height: 50,
                     child: OutlinedButton(
-                      onPressed: () {},
+                      onPressed: widget.onRemind,
                       child: const Row(
                         children: [
                           Icon(Icons.notifications_none,
