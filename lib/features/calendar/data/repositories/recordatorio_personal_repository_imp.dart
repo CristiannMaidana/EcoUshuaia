@@ -22,4 +22,17 @@ class RecordatorioPersonalRepositoryImp
     );
     return dto.toEntity();
   }
+
+  @override
+  Future<RecordatorioPersonal> update(
+    RecordatorioPersonal original,
+    RecordatorioPersonal edited,
+  ) async {
+    final changes = RecordatorioPersonalDto.fromEntity(
+      edited,
+    ).changesFrom(original);
+    if (changes.isEmpty) return original;
+    final dto = await remote.update(original.idRecordatorioPersonal!, changes);
+    return dto.toEntity();
+  }
 }

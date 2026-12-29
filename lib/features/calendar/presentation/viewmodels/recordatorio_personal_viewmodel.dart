@@ -39,16 +39,16 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
     final id = _userId;
     if (id == null) return;
     final session = _session;
-    final previousIds = _items.keys.toSet();
+    final previous = Map.of(_items);
     _loadFailed = false;
     notifyListeners();
     try {
       final result = await repo.listByUsuario(id);
       if (session != _session) return;
-      // Conserva las altas confirmadas mientras se esperaba la respuesta.
-      _items.removeWhere((id, _) => previousIds.contains(id));
+      // Conserva altas y ediciones confirmadas mientras se esperaba la lista.
+      _items.removeWhere((id, item) => identical(previous[id], item));
       for (final reminder in result) {
-        _items[reminder.idRecordatorioPersonal!] = reminder;
+        _items.putIfAbsent(reminder.idRecordatorioPersonal!, () => reminder);
       }
     } catch (_) {
       if (session != _session) return;
@@ -87,6 +87,43 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
     required DateTime fechaHora,
     required FrecuenciaRecordatorio frecuencia,
     required int? avisoPrevioMinutos,
+  }) => _save(
+    idUsuario: idUsuario,
+    titulo: titulo,
+    descripcion: descripcion,
+    fechaHora: fechaHora,
+    frecuencia: frecuencia,
+    avisoPrevioMinutos: avisoPrevioMinutos,
+  );
+
+  Future<RecordatorioPersonal?> update({
+    required RecordatorioPersonal original,
+    required String titulo,
+    required String descripcion,
+    required DateTime fechaHora,
+    required bool hasTime,
+    required FrecuenciaRecordatorio frecuencia,
+    required int? avisoPrevioMinutos,
+  }) => _save(
+    original: original,
+    idUsuario: original.idUsuarioRecordatorioPersonal,
+    titulo: titulo,
+    descripcion: descripcion,
+    fechaHora: fechaHora,
+    hasTime: hasTime,
+    frecuencia: frecuencia,
+    avisoPrevioMinutos: avisoPrevioMinutos,
+  );
+
+  Future<RecordatorioPersonal?> _save({
+    RecordatorioPersonal? original,
+    required int? idUsuario,
+    required String titulo,
+    required String descripcion,
+    required DateTime fechaHora,
+    bool hasTime = true,
+    required FrecuenciaRecordatorio frecuencia,
+    required int? avisoPrevioMinutos,
   }) async {
     if (_loading) return null;
 
@@ -101,6 +138,18 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
       notifyListeners();
       return null;
     }
+    if (original != null &&
+        (idUsuario != _userId ||
+            !_items.containsKey(original.idRecordatorioPersonal))) {
+      _error = 'El recordatorio ya no está disponible.';
+      notifyListeners();
+      return null;
+    }
+    if (!hasTime && avisoPrevioMinutos != null) {
+      _error = 'Elegí una hora para recibir la notificación.';
+      notifyListeners();
+      return null;
+    }
 
     final session = _session;
     _loading = true;
@@ -108,23 +157,39 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final nota = descripcion.trim();
-      final created = await repo.create(
-        RecordatorioPersonal(
-          titulo: nombre,
-          descripcion: nota.isEmpty ? null : nota,
-          fechaInicio: DateTime(fechaHora.year, fechaHora.month, fechaHora.day),
-          horaAviso: Duration(hours: fechaHora.hour, minutes: fechaHora.minute),
-          avisoPrevioMinutos: avisoPrevioMinutos,
-          frecuencia: frecuencia,
-          activo: true,
-          idUsuarioRecordatorioPersonal: idUsuario,
-        ),
+      final time = hasTime
+          ? Duration(hours: fechaHora.hour, minutes: fechaHora.minute)
+          : null;
+      // La rueda solo permite editar horas y minutos. Conservamos los segundos
+      // cuando el usuario deja la hora original.
+      final sameTime = original?.horaAviso?.inMinutes == time?.inMinutes;
+      final sameNote = (original?.descripcion ?? '').trim() == nota;
+      final reminder = RecordatorioPersonal(
+        idRecordatorioPersonal: original?.idRecordatorioPersonal,
+        titulo: original != null && original.titulo.trim() == nombre
+            ? original.titulo
+            : nombre,
+        descripcion: sameNote
+            ? original?.descripcion
+            : (nota.isEmpty ? null : nota),
+        fechaInicio: DateTime(fechaHora.year, fechaHora.month, fechaHora.day),
+        horaAviso: sameTime ? original?.horaAviso : time,
+        avisoPrevioMinutos: avisoPrevioMinutos,
+        frecuencia: frecuencia,
+        activo: original?.activo ?? true,
+        idUsuarioRecordatorioPersonal: idUsuario,
       );
+      final saved = original == null
+          ? await repo.create(reminder)
+          : await repo.update(original, reminder);
       if (session != _session) return null;
-      if (created.idUsuarioRecordatorioPersonal == _userId) {
-        _items[created.idRecordatorioPersonal!] = created;
+      if (saved.idUsuarioRecordatorioPersonal != idUsuario) {
+        throw ParseException('El recordatorio no corresponde a tu usuario.');
       }
-      return created;
+      if (idUsuario == _userId && !identical(saved, original)) {
+        _items[saved.idRecordatorioPersonal!] = saved;
+      }
+      return saved;
     } on ServerException catch (e) {
       if (session == _session) _error = e.message;
     } on NetworkException catch (e) {
@@ -133,7 +198,9 @@ class RecordatorioPersonalViewModel extends ChangeNotifier {
       if (session == _session) _error = e.message;
     } catch (_) {
       if (session == _session) {
-        _error = 'No se pudo confirmar la creación del recordatorio.';
+        _error = original == null
+            ? 'No se pudo confirmar la creación del recordatorio.'
+            : 'No se pudo confirmar la edición del recordatorio.';
       }
     } finally {
       if (session == _session) {

@@ -4,4 +4,9 @@ abstract class RecordatorioPersonalRepository {
   Future<List<RecordatorioPersonal>> listByUsuario(int idUsuario);
 
   Future<RecordatorioPersonal> create(RecordatorioPersonal recordatorio);
+
+  Future<RecordatorioPersonal> update(
+    RecordatorioPersonal original,
+    RecordatorioPersonal edited,
+  );
 }

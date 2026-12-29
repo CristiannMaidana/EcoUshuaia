@@ -33,4 +33,16 @@ class RecordatorioPersonalRemoteDataSource {
     }
     return RecordatorioPersonalDto.fromJson(data);
   }
+
+  Future<RecordatorioPersonalDto> update(
+    int id,
+    Map<String, dynamic> changes,
+  ) async {
+    final data = await api.patch('/recordatorio_personal/$id/', body: changes);
+    if (data is! Map<String, dynamic> ||
+        data['id_recordatorio_personal'] != id) {
+      throw ParseException('No se pudo confirmar la edición del recordatorio.');
+    }
+    return RecordatorioPersonalDto.fromJson(data);
+  }
 }

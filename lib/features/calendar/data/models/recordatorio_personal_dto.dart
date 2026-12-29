@@ -42,7 +42,7 @@ class RecordatorioPersonalDto {
     return '${twoDigits(hora.inHours)}:${twoDigits(hora.inMinutes % 60)}:${twoDigits(hora.inSeconds % 60)}';
   }
 
-  Map<String, dynamic> toCreateJson() {
+  Map<String, dynamic> _editableFields() {
     final hora = _recordatorio.horaAviso;
     return {
       'titulo': _recordatorio.titulo,
@@ -54,9 +54,21 @@ class RecordatorioPersonalDto {
       'hora_aviso': hora == null ? null : _formatTime(hora),
       'aviso_previo_minutos': _recordatorio.avisoPrevioMinutos,
       'frecuencia': _recordatorio.frecuencia.name,
-      'activo': _recordatorio.activo,
-      'id_usuario_recordatorio_personal':
-          _recordatorio.idUsuarioRecordatorioPersonal,
     };
+  }
+
+  Map<String, dynamic> toCreateJson() => {
+    ..._editableFields(),
+    'activo': _recordatorio.activo,
+    'id_usuario_recordatorio_personal':
+        _recordatorio.idUsuarioRecordatorioPersonal,
+  };
+
+  Map<String, dynamic> changesFrom(RecordatorioPersonal original) {
+    final previous = RecordatorioPersonalDto.fromEntity(
+      original,
+    )._editableFields();
+    return _editableFields()
+      ..removeWhere((key, value) => previous[key] == value);
   }
 }
