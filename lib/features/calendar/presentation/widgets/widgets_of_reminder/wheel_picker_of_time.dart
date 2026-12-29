@@ -26,9 +26,10 @@ const List<String> _fullMonthNames = [
 ];
 
 class WheelPickerOfTimeController {
-  WheelPickerOfTimeController()
-    : _selectedDateTime = _currentDateTimeWithoutSeconds();
+  WheelPickerOfTimeController({this.initialDateTime})
+    : _selectedDateTime = initialDateTime ?? _currentDateTimeWithoutSeconds();
 
+  final DateTime? initialDateTime;
   DateTime _selectedDateTime;
 
   DateTime get selectedDateTime => _selectedDateTime;
@@ -135,7 +136,8 @@ class _WheelPickerOfTimeState extends State<WheelPickerOfTime> {
       selectedDateTime = widget.controller.selectedDateTime;
     }
 
-    if (_isSameDay(selectedDateTime, _today) &&
+    if (widget.controller.initialDateTime == null &&
+        _isSameDay(selectedDateTime, _today) &&
         selectedDateTime.hour < _currentHour) {
       widget.controller._updateSelectedHour(_currentHour);
       selectedDateTime = widget.controller.selectedDateTime;
@@ -155,10 +157,22 @@ class _WheelPickerOfTimeState extends State<WheelPickerOfTime> {
   }
 
   List<DateTime> _createAvailableDays() {
-    return List<DateTime>.generate(
+    final days = List<DateTime>.generate(
       121,
       (index) => _today.add(Duration(days: index - 30)),
     );
+    final initial = widget.controller.initialDateTime;
+    if (initial != null) {
+      final day = DateUtils.dateOnly(initial);
+      if (day.isBefore(_today)) {
+        // Permite volver al inicio de una serie sin atravesar días bloqueados.
+        days.removeWhere((date) => date.isBefore(_today));
+        days.insert(0, day);
+      } else if (day.isAfter(days.last)) {
+        days.add(day);
+      }
+    }
+    return days;
   }
 
   void _selectDay(int selectedIndex) {
@@ -175,6 +189,7 @@ class _WheelPickerOfTimeState extends State<WheelPickerOfTime> {
     }
 
     final mustUseCurrentHour =
+        widget.controller.initialDateTime == null &&
         _isSameDay(selectedDay, _today) &&
         widget.controller.selectedDateTime.hour < _currentHour;
 
@@ -189,7 +204,12 @@ class _WheelPickerOfTimeState extends State<WheelPickerOfTime> {
     _notifySelectedDateTimeChanged();
   }
 
-  bool _isDaySelectable(int index) => !_availableDays[index].isBefore(_today);
+  bool _isDaySelectable(int index) =>
+      !_availableDays[index].isBefore(_today) ||
+      DateUtils.isSameDay(
+        _availableDays[index],
+        widget.controller.initialDateTime,
+      );
 
   Future<void> _moveDayWheelTo(int index) async {
     if (!_dayScrollController.hasClients || index < 0) return;
@@ -219,7 +239,9 @@ class _WheelPickerOfTimeState extends State<WheelPickerOfTime> {
 
   bool _isHourSelectable(int hour) {
     final selectedDay = widget.controller.selectedDateTime;
-    return !_isSameDay(selectedDay, _today) || hour >= _currentHour;
+    return widget.controller.initialDateTime != null ||
+        !_isSameDay(selectedDay, _today) ||
+        hour >= _currentHour;
   }
 
   Future<void> _moveHourWheelTo(int hour) async {
