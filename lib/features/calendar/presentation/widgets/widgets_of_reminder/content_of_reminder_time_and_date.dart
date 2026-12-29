@@ -120,20 +120,6 @@ class ContentOfReminderTimeAndDateState
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(
-            'Para tus tareas y actividades del día a día',
-            textAlign: TextAlign.start,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontSize: 18,
-              height: 1.4,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-
         TitleOfReminder(controller: _titleOfReminderController),
         const SizedBox(height: 10),
 
