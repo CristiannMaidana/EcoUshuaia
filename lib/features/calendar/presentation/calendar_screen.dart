@@ -65,6 +65,11 @@ class _CalenderScreenState extends State<CalenderScreen> {
     ).format(DateTime.now());
     final calendarioVm = context.watch<CalendarioViewmodel>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (calendarioVm.consumeFavoriteContainerReminder()) {
+        _sheetCreateReminderKey.currentState?.expandForFavoriteContainers();
+        return;
+      }
       final pendingNews = calendarioVm.consumePendingOpenedNews();
       if (pendingNews == null) return;
       _calendarKey.currentState?.selectDay(pendingNews.fecha);
@@ -266,10 +271,6 @@ class _CalenderScreenState extends State<CalenderScreen> {
               key: _sheetOfTypeOfNewsKey,
             ),
 
-            SheetCreateReminder(
-              key: _sheetCreateReminderKey,
-            ),
-
             SheetOfEditReminder(
               key: _sheetEditReminderKey,
               onDateChanged: (date) => _calendarKey.currentState?.selectDay(date),
@@ -279,6 +280,10 @@ class _CalenderScreenState extends State<CalenderScreen> {
               key: _sheetDetailsOfReminderKey,
               onEdit: (reminder) =>
                   _sheetEditReminderKey.currentState?.showReminder(reminder),
+            ),
+
+            SheetCreateReminder(
+              key: _sheetCreateReminderKey,
             ),
           ],
         ),

@@ -26,6 +26,7 @@ class SheetCreateReminder extends SheetGeneric {
 
 class SheetCreateReminderState extends SheetGenericState<SheetCreateReminder> {
   _ReminderCategory _selectedCategory = _ReminderCategory.personal;
+  ContentOfReminderContainer _containerForm = const ContentOfReminderContainer();
   var _personalKey = GlobalKey<ContentOfReminderTimeAndDateState>();
 
   Future<void> _createPersonalReminder() async {
@@ -81,7 +82,19 @@ class SheetCreateReminderState extends SheetGenericState<SheetCreateReminder> {
 
   @override
   Future<void> expandSheet() {
+    _containerForm = const ContentOfReminderContainer();
     _selectCategory(_ReminderCategory.personal);
+    return super.expandSheet();
+  }
+
+  Future<void> expandForFavoriteContainers() {
+    setState(() {
+      _selectedCategory = _ReminderCategory.container;
+      _containerForm = ContentOfReminderContainer(
+        key: UniqueKey(),
+        forFavorites: true,
+      );
+    });
     return super.expandSheet();
   }
 
@@ -172,7 +185,7 @@ class SheetCreateReminderState extends SheetGenericState<SheetCreateReminder> {
             switch (_selectedCategory) {
               _ReminderCategory.personal =>
                 ContentOfReminderTimeAndDate(key: _personalKey),
-              _ReminderCategory.container => const ContentOfReminderContainer(),
+              _ReminderCategory.container => _containerForm,
               _ReminderCategory.collection => const _CollectionReminderNotice(),
             },
           ],

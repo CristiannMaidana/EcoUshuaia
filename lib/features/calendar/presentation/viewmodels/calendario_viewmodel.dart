@@ -26,6 +26,7 @@ class CalendarioViewmodel extends ChangeNotifier {
 
   final Map<DateTime, List<Calendarios>> _eventsByDay = {};
   Calendarios? _pendingOpenedNews;
+  bool _pendingFavoriteContainerReminder = false;
   DateTime _key(DateTime d) => DateTime(d.year, d.month, d.day);
 
   List<Calendarios> eventsOf(DateTime day) => _eventsByDay[_key(day)] ?? [];
@@ -84,6 +85,17 @@ class CalendarioViewmodel extends ChangeNotifier {
     }).toList();
     result.sort((a, b) => a.fecha.compareTo(b.fecha));
     return result;
+  }
+
+  void openFavoriteContainerReminder() {
+    _pendingFavoriteContainerReminder = true;
+    notifyListeners();
+  }
+
+  bool consumeFavoriteContainerReminder() {
+    final pending = _pendingFavoriteContainerReminder;
+    _pendingFavoriteContainerReminder = false;
+    return pending;
   }
 
   void openNews(Calendarios news) {

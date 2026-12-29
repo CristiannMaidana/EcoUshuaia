@@ -12,6 +12,8 @@ class MapNativeCoordinator extends ChangeNotifier {
 
   MapboxNavigationMapViewBridge? _navigationBridge;
   MapboxContainerPinsBridge? _containerPinsBridge;
+  Future<void> _pendingContainersSynchronization = Future<void>.value();
+  Future<void> get pendingContainersSynchronization => _pendingContainersSynchronization;
   Future<void> _pendingZonesSynchronization = Future<void>.value();
 
   Map<String, dynamic> _navigationPayload = const <String, dynamic>{};
@@ -199,7 +201,7 @@ class MapNativeCoordinator extends ChangeNotifier {
   }
 
   void _onContenedoresChanged() {
-    synchronizeVisibleContainersWithNativeMap();
+    _pendingContainersSynchronization = synchronizeVisibleContainersWithNativeMap();
   }
 
   void _onZonasChanged() {

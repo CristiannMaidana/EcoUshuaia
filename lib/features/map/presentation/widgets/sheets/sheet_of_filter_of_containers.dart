@@ -41,11 +41,18 @@ class SheetOfFilterOfContainersState extends SheetGenericState<SheetOfFilterOfCo
     vmContenedor.clearAllFilter();
   }
 
-  Future<void> _applyFilters() async {
+  Future<void> applyOnlyFavorites() {
+    _filterViewmodel
+      ..clean()
+      ..toggle('Favoritos', 'G_Favoritos', const []);
+    return _applyFilters(closeSheet: false);
+  }
+
+  Future<void> _applyFilters({bool closeSheet = true}) async {
     final vmContenedor = context.read<ContenedorViewModel>();
     final vmFavoritos = context.read<UsuarioContenedoresFavoritosViewModel>();
 
-    await collapseSheet();
+    if (closeSheet) await collapseSheet();
     await vmContenedor.applyFilter(
       _filterViewmodel.filtros,
       filtrarFavoritos: _filterViewmodel.isSelected('Favoritos')
@@ -108,8 +115,15 @@ class SheetOfFilterOfContainersState extends SheetGenericState<SheetOfFilterOfCo
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // TODO: Show the number of active filters or a message if none are active.
-            const Text('Ningun filtro activado'),
+            Flexible(
+              child: Consumer<ButtonFilterViewmodel>(
+                builder: (_, filters, _) {
+                  final count = filters.selected.length;
+                  if (count == 0) return const Text('Ningún filtro activado');
+                  return Text(count == 1 ? '1 filtro activo' : '$count filtros activos');
+                },
+              ),
+            ),
             
             // Buttons for cleaning and applying filters.
             Row(

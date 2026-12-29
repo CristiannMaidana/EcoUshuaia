@@ -10,6 +10,8 @@ import 'package:provider/provider.dart';
 
 class SheetForShowAllTheFavoritesContainers extends SheetGeneric {
   final Future<void> Function(Contenedor contenedor) goToContainer;
+  final Future<void> Function() showFavoritesOnMap;
+  final Future<void> Function() createAvailabilityReminder;
 
   const SheetForShowAllTheFavoritesContainers({
     super.key,
@@ -17,6 +19,8 @@ class SheetForShowAllTheFavoritesContainers extends SheetGeneric {
     super.minSheetSize = 0.00,
     super.maxSheetSize = 0.93,
     required this.goToContainer,
+    required this.showFavoritesOnMap,
+    required this.createAvailabilityReminder,
   });
 
   @override
@@ -24,6 +28,51 @@ class SheetForShowAllTheFavoritesContainers extends SheetGeneric {
 }
 
 class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<SheetForShowAllTheFavoritesContainers> {
+  static final _code = RegExp(r'Z\s*(\d+)\s*-\s*(\d+)', caseSensitive: false);
+  bool _byZone = false;
+  List<Contenedor>? _source;
+  List<Contenedor>? _recent;
+  List<Contenedor>? _zoned;
+
+  void _toggleOrder() {
+    setState(() => _byZone = !_byZone);
+  }
+
+  List<Contenedor> _orderedFavorites(UsuarioContenedoresFavoritosViewModel vm) {
+    // El viewmodel reemplaza la lista cuando cambia un favorito.
+    if (!identical(_source, vm.favoritos)) {
+      _source = vm.favoritos;
+      _recent = _zoned = null;
+    }
+    if (_byZone) return _zoned ??= _sortByZone(vm.favoritos);
+    int registration(Contenedor c) =>
+        vm.favoritoRelacionIdByContenedorId(c.idContenedor) ?? 0;
+    return _recent ??= (vm.favoritos.toList()
+      ..sort((a, b) => registration(b).compareTo(registration(a))));
+  }
+
+  List<Contenedor> _sortByZone(List<Contenedor> favorites) {
+    final entries = favorites.map((c) {
+      final match = _code.firstMatch(c.nombreContenedor ?? '');
+      return (
+        container: c,
+        zone: int.tryParse(match?[1] ?? '') ?? c.idZona,
+        number: int.tryParse(match?[2] ?? '') ?? c.idContenedor,
+      );
+    }).toList();
+    entries.sort((a, b) {
+      if (a.zone != b.zone) {
+        if (a.zone == null) return 1;
+        if (b.zone == null) return -1;
+        return a.zone!.compareTo(b.zone!);
+      }
+      final number = a.number.compareTo(b.number);
+      if (number != 0) return number;
+      return a.container.idContenedor.compareTo(b.container.idContenedor);
+    });
+    return entries.map((entry) => entry.container).toList(growable: false);
+  }
+
   @override
   Widget headerOfSheet(BuildContext context) {
     final favoritos = context.watch<UsuarioContenedoresFavoritosViewModel>().favoritos;
@@ -60,7 +109,7 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
                 ),
               ),
               TextButton(
-                onPressed: () {},
+                onPressed: _toggleOrder,
                 child: Row(
                   children: [
                     Text('Ordenar',
@@ -85,7 +134,7 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
   @override
   Widget bodyOfSheet(BuildContext context, ScrollController scrollController) {
     final vmFavoritos = context.watch<UsuarioContenedoresFavoritosViewModel>();
-    final favoritos = vmFavoritos.favoritos;
+    final favoritos = _orderedFavorites(vmFavoritos);
 
     final body = Expanded(
       child: SingleChildScrollView(
@@ -154,7 +203,7 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: collapseSheet,
+              onPressed: widget.createAvailabilityReminder,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -174,7 +223,7 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: collapseSheet,
+              onPressed: widget.showFavoritesOnMap,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

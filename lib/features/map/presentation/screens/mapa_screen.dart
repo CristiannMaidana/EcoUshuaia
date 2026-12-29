@@ -1,5 +1,6 @@
 import 'package:eco_ushuaia/core/domain/entities/coordenada.dart';
 import 'package:eco_ushuaia/core/theme/colors.dart';
+import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/calendario_viewmodel.dart';
 import 'package:eco_ushuaia/features/map/domain/entities/contenedor.dart';
 import 'package:eco_ushuaia/features/map/presentation/services/mapbox_container_pins_bridge.dart';
 import 'package:eco_ushuaia/features/map/presentation/services/mapbox_navigation_map_view_bridge.dart';
@@ -24,6 +25,7 @@ import 'package:eco_ushuaia/features/map/presentation/widgets/sheets/sheet_of_fi
 import 'package:eco_ushuaia/features/map/presentation/widgets/sheets/sheet_of_zones_of_map.dart';
 import 'package:eco_ushuaia/features/map/presentation/widgets/sheets/sheet_preview_address.dart';
 import 'package:eco_ushuaia/features/map/presentation/widgets/sheets/sheet_search_bar.dart';
+import 'package:eco_ushuaia/features/shell/presentation/navigation/shell_tab_selection_notification.dart';
 import 'package:eco_ushuaia/features/shell/presentation/viewmodels/usuario_viewmodel.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -410,6 +412,34 @@ class MapScreenState extends State<MapScreen> {
     await _keySheetFloating.currentState?.collapseSheet();
   }
 
+  bool _closingFavorites = false;
+
+  Future<void> _finishFavorites({required bool createReminder}) async {
+    if (_closingFavorites) return;
+    _closingFavorites = true;
+    try {
+      if (!createReminder) {
+        final filters = _keySheetOfFilterOfContainers.currentState;
+        if (filters == null) return;
+        final coordinator = _nativeMapCoordinator;
+        await filters.applyOnlyFavorites();
+        await coordinator.pendingContainersSynchronization;
+        if (!mounted) return;
+      }
+      await _keySheetAllTheFavoriteContainerOfUser.currentState?.collapseSheet();
+      await _keySheetFloating.currentState?.collapseSheet();
+      if (!mounted || !createReminder) return;
+      context.read<CalendarioViewmodel>().openFavoriteContainerReminder();
+      const ShellTabSelectionNotification(1).dispatch(context);
+    } on PlatformException catch (error) {
+      if (mounted) {
+        _showRouteMessage(error.message ?? 'No se pudieron mostrar los favoritos.');
+      }
+    } finally {
+      _closingFavorites = false;
+    }
+  }
+
   Future<void> _goToContainerSelectedOnMapFromAllFavorites(Contenedor contenedor) async {
     final coord = contenedor.coordenada;
     if (coord == null) return;
@@ -623,6 +653,8 @@ class MapScreenState extends State<MapScreen> {
         SheetForShowAllTheFavoritesContainers(
           key: _keySheetAllTheFavoriteContainerOfUser,
           goToContainer: _goToContainerSelectedOnMapFromAllFavorites,
+          showFavoritesOnMap: () => _finishFavorites(createReminder: false),
+          createAvailabilityReminder: () => _finishFavorites(createReminder: true),
         ),
 
         SheetPreviewAddress(

@@ -35,7 +35,9 @@ class ContentOfReminderContainerValues {
 }
 
 class ContentOfReminderContainer extends StatefulWidget {
-  const ContentOfReminderContainer({super.key});
+  const ContentOfReminderContainer({super.key, this.forFavorites = false});
+
+  final bool forFavorites;
 
   @override
   ContentOfReminderContainerState createState() =>
@@ -80,7 +82,7 @@ class ContentOfReminderContainerState
       ButtonFilterViewmodel();
 
   String _selectedReminderType = _reminderTypeOptions.first;
-  String? _selectedContainerApplication = 'Cercanos';
+  late String? _selectedContainerApplication = widget.forFavorites ? 'Favoritos' : 'Cercanos';
   double _maximumDistanceInKilometers = 2;
   int _selectedFillLevelPercent = 30;
   String? _selectedRepeatOption;
