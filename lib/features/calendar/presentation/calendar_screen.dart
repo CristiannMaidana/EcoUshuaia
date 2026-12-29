@@ -272,9 +272,14 @@ class _CalenderScreenState extends State<CalenderScreen> {
 
             SheetOfEditReminder(
               key: _sheetEditReminderKey,
+              onDateChanged: (date) => _calendarKey.currentState?.selectDay(date),
             ),
 
-            SheetDetailsOfReminder(key: _sheetDetailsOfReminderKey),
+            SheetDetailsOfReminder(
+              key: _sheetDetailsOfReminderKey,
+              onEdit: (reminder) =>
+                  _sheetEditReminderKey.currentState?.showReminder(reminder),
+            ),
           ],
         ),
       ),
