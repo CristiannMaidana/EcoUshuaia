@@ -26,23 +26,27 @@ class ContentOfReminderTimeAndDateValues {
   final String reminderTitle;
   final String reminderDescription;
   final DateTime selectedDateTime;
+  final bool hasTime;
   final String? selectedRepeatOption;
-  final String? selectedNotificationOption;
+  final int? avisoPrevioMinutos;
 
-  FrecuenciaRecordatorio get frecuencia => repeatOptions[selectedRepeatOption] ?? FrecuenciaRecordatorio.ninguna;
-  int? get avisoPrevioMinutos => notificationOptions[selectedNotificationOption];
+  FrecuenciaRecordatorio get frecuencia =>
+      repeatOptions[selectedRepeatOption] ?? FrecuenciaRecordatorio.ninguna;
 
   const ContentOfReminderTimeAndDateValues({
     required this.reminderTitle,
     required this.reminderDescription,
     required this.selectedDateTime,
+    required this.hasTime,
     required this.selectedRepeatOption,
-    required this.selectedNotificationOption,
+    required this.avisoPrevioMinutos,
   });
 }
 
 class ContentOfReminderTimeAndDate extends StatefulWidget {
-  const ContentOfReminderTimeAndDate({super.key});
+  const ContentOfReminderTimeAndDate({super.key, this.initialReminder});
+
+  final RecordatorioPersonal? initialReminder;
 
   @override
   ContentOfReminderTimeAndDateState createState() =>
@@ -55,18 +59,53 @@ class ContentOfReminderTimeAndDateState
       TitleOfReminderController();
   final DescriptionOfReminderController _descriptionOfReminderController =
       DescriptionOfReminderController();
-  final WheelPickerOfTimeController _wheelPickerOfTimeController =
-      WheelPickerOfTimeController();
+  late final WheelPickerOfTimeController _wheelPickerOfTimeController;
+  final _notificationOptions = <String, int?>{
+    ...ContentOfReminderTimeAndDateValues.notificationOptions,
+  };
+  bool _hasTime = true;
   String? _selectedRepeatOption;
   String? _selectedNotificationOption;
+
+  @override
+  void initState() {
+    super.initState();
+    final reminder = widget.initialReminder;
+    if (reminder == null) {
+      _wheelPickerOfTimeController = WheelPickerOfTimeController();
+      return;
+    }
+    _titleOfReminderController.text = reminder.titulo;
+    _descriptionOfReminderController.text = reminder.descripcion ?? '';
+    _hasTime = reminder.horaAviso != null;
+    _wheelPickerOfTimeController = WheelPickerOfTimeController(
+      initialDateTime: reminder.fechaInicio.add(
+        reminder.horaAviso ?? Duration.zero,
+      ),
+    );
+    _selectedRepeatOption = ContentOfReminderTimeAndDateValues
+        .repeatOptions
+        .entries
+        .firstWhere((option) => option.value == reminder.frecuencia)
+        .key;
+    _notificationOptions['Sin notificación'] = null;
+    final minutes = reminder.avisoPrevioMinutos;
+    if (!_notificationOptions.containsValue(minutes)) {
+      _notificationOptions['$minutes minutos antes'] = minutes;
+    }
+    _selectedNotificationOption = _notificationOptions.entries
+        .firstWhere((option) => option.value == minutes)
+        .key;
+  }
 
   ContentOfReminderTimeAndDateValues get reminderValues {
     return ContentOfReminderTimeAndDateValues(
       reminderTitle: _titleOfReminderController.reminderTitle,
       reminderDescription: _descriptionOfReminderController.reminderDescription,
       selectedDateTime: _wheelPickerOfTimeController.selectedDateTime,
+      hasTime: _hasTime,
       selectedRepeatOption: _selectedRepeatOption,
-      selectedNotificationOption: _selectedNotificationOption,
+      avisoPrevioMinutos: _notificationOptions[_selectedNotificationOption],
     );
   }
 
@@ -117,15 +156,29 @@ class ContentOfReminderTimeAndDateState
         ),
         CalendarOptionDropdown(
           title: 'Hora',
-          subtitle: _wheelPickerOfTimeController.formattedSelectedTime,
+          subtitle: _hasTime
+              ? _wheelPickerOfTimeController.formattedSelectedTime
+              : 'Sin hora',
           icon: Icons.access_time_outlined,
           position: CalendarOptionDropdownPosition.bottom,
           expandedChild: Padding(
             padding: const EdgeInsets.all(16),
-            child: WheelPickerOfTime(
-              controller: _wheelPickerOfTimeController,
-              mode: WheelPickerOfTimeMode.time,
-              onSelectedDateTimeChanged: (_) => setState(() {}),
+            child: Column(
+              children: [
+                if (widget.initialReminder != null &&
+                    widget.initialReminder!.horaAviso == null)
+                  SwitchListTile(
+                    title: const Text('Definir hora'),
+                    value: _hasTime,
+                    onChanged: (value) => setState(() => _hasTime = value),
+                  ),
+                if (_hasTime)
+                  WheelPickerOfTime(
+                    controller: _wheelPickerOfTimeController,
+                    mode: WheelPickerOfTimeMode.time,
+                    onSelectedDateTimeChanged: (_) => setState(() {}),
+                  ),
+              ],
             ),
           ),
         ),
@@ -150,7 +203,7 @@ class ContentOfReminderTimeAndDateState
           subtitle: _selectedNotificationOption ?? 'Seleccioná cuándo avisarte',
           icon: Icons.notifications_outlined,
           expandedChild: _buildSelectableOptions(
-            options: ContentOfReminderTimeAndDateValues.notificationOptions.keys,
+            options: _notificationOptions.keys,
             selectedOption: _selectedNotificationOption,
             onOptionSelected: (option) {
               setState(() => _selectedNotificationOption = option);
