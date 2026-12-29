@@ -15,7 +15,7 @@ class SheetForShowAllTheFavoritesContainers extends SheetGeneric {
     super.key,
     super.initialSheetSize = 0.00,
     super.minSheetSize = 0.00,
-    super.maxSheetSize = 0.80,
+    super.maxSheetSize = 0.93,
     required this.goToContainer,
   });
 
