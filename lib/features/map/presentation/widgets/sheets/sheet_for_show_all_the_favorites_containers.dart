@@ -52,14 +52,12 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Text('${favoritos.length} contenedores',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+              Expanded(
+                child: Text('${favoritos.length} contenedores',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
-                ],
+                ),
               ),
               TextButton(
                 onPressed: () {},
@@ -89,7 +87,7 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
     final vmFavoritos = context.watch<UsuarioContenedoresFavoritosViewModel>();
     final favoritos = vmFavoritos.favoritos;
 
-    return Expanded(
+    final body = Expanded(
       child: SingleChildScrollView(
         controller: scrollController,
         child: Padding(
@@ -122,10 +120,33 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
         ),
       ),
     );
+
+    final footer = _buildFavoritesFooter();
+    return Expanded(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return Column(
+            children: [
+              body,
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+                child: SingleChildScrollView(
+                  primary: false,
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: footer,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   @override
-  Widget? footerOfSheet(BuildContext context) {
+  Widget? footerOfSheet(BuildContext context) => null;
+
+  Widget _buildFavoritesFooter() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
       child: Column(
@@ -139,7 +160,12 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
                 children: [
                   const Icon(Icons.notifications_none_outlined, size: 20),
                   const SizedBox(width: 10),
-                  const Text('Crear aviso de disponibilidad'),
+                  const Flexible(
+                    child: Text(
+                      'Crear aviso de disponibilidad',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -154,7 +180,12 @@ class SheetForShowAllTheFavoritesContainersState extends SheetGenericState<Sheet
                 children: [
                   Icon(Icons.map_outlined, color: Colors.white, size: 20),
                   SizedBox(width: 10),
-                  Text('Ver favoritos en el mapa'),
+                  Flexible(
+                    child: Text(
+                      'Ver favoritos en el mapa',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 ],
               ),
             ),
