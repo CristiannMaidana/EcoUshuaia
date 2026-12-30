@@ -254,11 +254,13 @@ class FloatingDropdownContent extends StatelessWidget {
     required this.header,
     required this.body,
     required this.footer,
+    this.headerVerticalPadding = 12,
   });
 
   final Widget header;
   final Widget body;
   final Widget footer;
+  final double headerVerticalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +271,10 @@ class FloatingDropdownContent extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(padding: padding, child: header),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: headerVerticalPadding),
+            child: header,
+          ),
           lineDivider(),
           Padding(padding: padding, child: body),
           lineDivider(),
