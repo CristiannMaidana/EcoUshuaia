@@ -4,7 +4,7 @@ import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/calendario
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/calendar_basic.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/detail_news.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/drag_sheet_container.dart';
-import 'package:eco_ushuaia/features/calendar/presentation/widgets/sheet_of_type_of_news.dart';
+import 'package:eco_ushuaia/features/calendar/presentation/widgets/news_category_dropdown.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/sheets/sheet_create_reminder.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/sheets/sheet_details_of_reminder.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/sheets/sheet_of_edit_reminder.dart';
@@ -25,7 +25,6 @@ class CalenderScreen extends StatefulWidget {
 class _CalenderScreenState extends State<CalenderScreen> {
   final GlobalKey<CalendarioWidgetState> _calendarKey = GlobalKey<CalendarioWidgetState>();
   final GlobalKey<DragSheetContainerState> _sheetKey = GlobalKey<DragSheetContainerState>();
-  final GlobalKey<SheetOfTypeOfNewsState> _sheetOfTypeOfNewsKey = GlobalKey<SheetOfTypeOfNewsState>();
   final GlobalKey<SheetCreateReminderState> _sheetCreateReminderKey = GlobalKey<SheetCreateReminderState>();
   final GlobalKey<SheetOfEditReminderState> _sheetEditReminderKey = GlobalKey<SheetOfEditReminderState>();
   final _sheetDetailsOfReminderKey = GlobalKey<SheetDetailsOfReminderState>();
@@ -145,8 +144,8 @@ class _CalenderScreenState extends State<CalenderScreen> {
                               ),
                             ),
                             const SizedBox(width: 10),
-                            Builder(
-                              builder: (context) => Container(
+                            NewsCategoryDropdown(
+                              buttonBuilder: (toggle) => Container(
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(22),
@@ -157,7 +156,7 @@ class _CalenderScreenState extends State<CalenderScreen> {
                                 ),
                                 child: IconButton(
                                   icon: const Icon(Icons.edit_calendar_sharp),
-                                  onPressed: () => _sheetOfTypeOfNewsKey.currentState?.expandSheet(),
+                                  onPressed: toggle,
                                 ),
                               ),
                             ),
@@ -265,10 +264,6 @@ class _CalenderScreenState extends State<CalenderScreen> {
                 newCalendar: _selectedCal,
                 onClose: _closeSheet,
               ),
-            ),
-
-            SheetOfTypeOfNews(
-              key: _sheetOfTypeOfNewsKey,
             ),
 
             SheetOfEditReminder(
