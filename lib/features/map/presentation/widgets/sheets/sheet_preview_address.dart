@@ -2,8 +2,10 @@ import 'package:eco_ushuaia/core/theme/colors.dart';
 import 'package:eco_ushuaia/core/ui/widgets/barra_agarre.dart';
 import 'package:eco_ushuaia/core/ui/widgets/sheet_generic.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/circle_icon.dart';
+import 'package:eco_ushuaia/features/map/presentation/viewmodels/map_search_viewmodel.dart';
 import 'package:eco_ushuaia/features/settings/presentation/widgets/custom_card_option_settings.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class SheetPreviewAddress extends SheetGeneric {
   final Future<void> Function() onCloseForSearchAddress;
@@ -66,6 +68,8 @@ class SheetPreviewAddressState extends SheetGenericState<SheetPreviewAddress> {
 
   @override
   Widget headerOfSheet(BuildContext context) {
+    final address = context.select((MapSearchViewModel vm) => vm.selectedStreet);
+    final parts = address?.split(',') ?? const <String>[];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
       child: Column(
@@ -77,41 +81,39 @@ class SheetPreviewAddressState extends SheetGenericState<SheetPreviewAddress> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: const BoxDecoration(
-                      color: camarone100,
-                      borderRadius: BorderRadius.all(Radius.circular(18)),
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: const BoxDecoration(
+                  color: camarone100,
+                  borderRadius: BorderRadius.all(Radius.circular(18)),
+                ),
+                child: const Icon(
+                  Icons.location_on_rounded,
+                  size: 38,
+                  color: camarone700,
+                ),
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      parts.firstOrNull ?? 'Dirección seleccionada',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-                    child: const Icon(
-                      Icons.location_on_rounded,
-                      size: 38,
-                      color: camarone700,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(left: 10),
-                        // TODO: change direction for the address selecter by the user in the search bar
-                        child: Text('San Martín 123',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
+                    if (parts.length > 1)
+                      Text(
+                        parts.skip(1).join(',').trim(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium,
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 10),
-                        child: Text( 'Ushuaia, Tierra del Fuego',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
               
               // Close button and favorite button
