@@ -78,6 +78,7 @@ class SerchBarState extends State<SerchBar> with SingleTickerProviderStateMixin 
                   final vm = context.read<MapSearchViewModel>();
                   final place = await vm.searchFirst(value);
                   if (place != null) {
+                    vm.rememberAddress(place);
                     await widget.onSubmitted(place.lat, place.lon);
                     widget.detalleDireccion(); // Abrir detalle de direccion
                   }
