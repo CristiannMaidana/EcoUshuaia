@@ -13,7 +13,7 @@ class SheetOfEditReminder extends SheetGeneric {
     required this.onDateChanged,
     super.initialSheetSize = 0.00,
     super.minSheetSize = 0.00,
-    super.maxSheetSize = 0.91,
+    super.maxSheetSize = 0.84,
 
   });
 
