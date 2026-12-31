@@ -1,8 +1,10 @@
 import 'package:eco_ushuaia/core/ui/widgets/barra_agarre.dart';
 import 'package:eco_ushuaia/features/map/domain/entities/contenedor.dart';
+import 'package:eco_ushuaia/features/map/domain/entities/place_location.dart';
 import 'package:eco_ushuaia/features/map/presentation/viewmodels/map_search_viewmodel.dart';
 import 'package:eco_ushuaia/features/map/presentation/widgets/content_search_bar_favorite_section.dart';
 import 'package:eco_ushuaia/features/map/presentation/widgets/content_search_bar_recent_section.dart';
+import 'package:eco_ushuaia/features/map/presentation/widgets/content_search_bar_save_address.dart';
 import 'package:eco_ushuaia/features/map/presentation/widgets/search_bar.dart';
 import 'package:eco_ushuaia/features/map/presentation/widgets/sheets/sheet_floating_with_dynamic_content.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +31,22 @@ class SheetSearchBar extends StatefulWidget {
 }
 
 class SheetSearchBarState extends State<SheetSearchBar> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<MapSearchViewModel>().loadRecentAddresses();
+  }
+
+  Future<void> _openAddress(PlaceLocation place) async {
+    final vm = context.read<MapSearchViewModel>();
+    vm.rememberAddress(place);
+    await widget.buscarDireccion(place.lat, place.lon);
+    if (!mounted) return;
+    vm.clearSuggestions();
+    _keySearchBar.currentState?.resetToBase();
+    await widget.abrirDetalleDireccion();
+  }
+
   // Link para tener la posicion del searchBar
   final LayerLink _searchBarLink = LayerLink();
 
@@ -124,12 +142,8 @@ class SheetSearchBarState extends State<SheetSearchBar> {
                           : null,
                       onTap: () async {
                         final place = await vm.resolveSuggestion(s);
-                        if (place == null) return;
-                        await widget.buscarDireccion(place.lat, place.lon);
-                        vm.clearSuggestions();
-                        _keySearchBar.currentState
-                            ?.resetToBase(); // limpia campo
-                        await widget.abrirDetalleDireccion();
+                        if (place == null || !mounted) return;
+                        await _openAddress(place);
                       },
                     );
                   },
@@ -144,6 +158,14 @@ class SheetSearchBarState extends State<SheetSearchBar> {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(builder: _buildSearchSheet);
+  }
+
+  Widget _buildSearchSheet(BuildContext context, BoxConstraints bounds) {
+    // Al volver a plegarse, reservar primero el alto del buscador y el agarre.
+    const handleHeight = 5.0;
+    final gap = (bounds.maxHeight - kMinInteractiveDimension - handleHeight)
+        .clamp(0.0, 6.3);
     return Stack(
       clipBehavior: Clip.none, // para que las sugerencias puedan superponerse
       children: [
@@ -152,14 +174,18 @@ class SheetSearchBarState extends State<SheetSearchBar> {
           children: [
             // Barra de agarre para arrastrar el sheet
             Padding(
-              padding: const EdgeInsets.only(bottom: 6.3),
+              padding: EdgeInsets.only(bottom: gap),
               child: BarraAgarre(),
             ),
 
             // Header del sheet
             CompositedTransformTarget(
               link: _searchBarLink,
-              child: Padding(
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: (bounds.maxHeight - handleHeight - gap)
+                      .clamp(0.0, bounds.maxHeight),
+                ),
                 padding: EdgeInsets.symmetric(horizontal: 20),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -193,11 +219,12 @@ class SheetSearchBarState extends State<SheetSearchBar> {
                       ),
                       child: Column(
                         children: [
+                          ContentSearchBarSaveAddress(),
                           ContentSearchBarFavoriteSection(
                             goToContainer: widget.goToContainer,
                             openSheetOfAllTheFavorites: widget.functionForOpenSheetOfAllTheFavorites,
                           ),
-                          ContentSearchBarRecentSection(),
+                          ContentSearchBarRecentSection(onSelected: _openAddress),
                         ],
                       ),
                     ),
