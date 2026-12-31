@@ -11,6 +11,8 @@ class SheetOfEditReminder extends SheetGeneric {
   const SheetOfEditReminder({
     super.key,
     required this.onDateChanged,
+    this.onCancel,
+    this.onSaved,
     super.initialSheetSize = 0.00,
     super.minSheetSize = 0.00,
     super.maxSheetSize = 0.84,
@@ -18,6 +20,8 @@ class SheetOfEditReminder extends SheetGeneric {
   });
 
   final ValueChanged<DateTime> onDateChanged;
+  final VoidCallback? onCancel;
+  final VoidCallback? onSaved;
 
   @override
   State<SheetOfEditReminder> createState() => SheetOfEditReminderState();
@@ -58,6 +62,12 @@ class SheetOfEditReminderState extends SheetGenericState<SheetOfEditReminder> {
     if (!isExpandedSheet()) _reminder = null;
   }
 
+  Future<void> _cancel() async {
+    if (_saving || _isClosing || !isExpandedSheet()) return;
+    await collapseSheet();
+    if (mounted && !isExpandedSheet()) widget.onCancel?.call();
+  }
+
   Future<void> _save() async {
     final original = _reminder;
     final form = _personalKey.currentState;
@@ -90,6 +100,7 @@ class SheetOfEditReminderState extends SheetGenericState<SheetOfEditReminder> {
     if (!DateUtils.isSameDay(original.fechaInicio, saved.fechaInicio)) {
       widget.onDateChanged(saved.fechaInicio);
     }
+    widget.onSaved?.call();
     await collapseSheet();
     if (mounted) setState(() => _saving = false);
   }
@@ -131,7 +142,7 @@ class SheetOfEditReminderState extends SheetGenericState<SheetOfEditReminder> {
                   ],
                 ),
               ),
-              CircleIcon(icon: Icons.close, onPressed: collapseSheet),
+              CircleIcon(icon: Icons.close, onPressed: _cancel),
             ],
           ),
         ],
@@ -166,7 +177,7 @@ class SheetOfEditReminderState extends SheetGenericState<SheetOfEditReminder> {
         children: [
           Expanded(
             child: OutlinedButton(
-              onPressed: _saving ? null : collapseSheet,
+              onPressed: _saving ? null : _cancel,
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: Colors.grey[400]!, width: 1),
               ),
