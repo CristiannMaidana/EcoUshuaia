@@ -1,5 +1,6 @@
 import 'package:eco_ushuaia/features/calendar/domain/entities/calendarios.dart';
 import 'package:eco_ushuaia/features/calendar/domain/entities/recordatorio_personal.dart';
+import 'package:eco_ushuaia/features/calendar/presentation/controllers/calendar_sheet_flow_controller.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/viewmodels/calendario_viewmodel.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/calendar_basic.dart';
 import 'package:eco_ushuaia/features/calendar/presentation/widgets/detail_news.dart';
@@ -28,6 +29,7 @@ class _CalenderScreenState extends State<CalenderScreen> {
   final GlobalKey<SheetCreateReminderState> _sheetCreateReminderKey = GlobalKey<SheetCreateReminderState>();
   final GlobalKey<SheetOfEditReminderState> _sheetEditReminderKey = GlobalKey<SheetOfEditReminderState>();
   final _sheetDetailsOfReminderKey = GlobalKey<SheetDetailsOfReminderState>();
+  final _calendarSheetFlow = CalendarSheetFlowController();
 
   Calendarios? _selectedCal;
 
@@ -48,7 +50,22 @@ class _CalenderScreenState extends State<CalenderScreen> {
   }
 
   void _openPersonalReminderDetails(RecordatorioPersonal reminder, DateTime date) {
+    _calendarSheetFlow.startReminderDetails(reminder, date);
     _sheetDetailsOfReminderKey.currentState?.showReminder(reminder, date);
+  }
+
+  void _openPersonalReminderEdit(RecordatorioPersonal reminder) {
+    _calendarSheetFlow.openEditFromDetails();
+    _sheetEditReminderKey.currentState?.showReminder(reminder);
+  }
+
+  void _returnToPersonalReminderDetails() {
+    final details = _calendarSheetFlow.cancelEdit();
+    if (details == null) return;
+    _sheetDetailsOfReminderKey.currentState?.showReminder(
+      details.reminder,
+      details.date,
+    );
   }
 
   void _closeSheet() {
@@ -269,12 +286,13 @@ class _CalenderScreenState extends State<CalenderScreen> {
             SheetOfEditReminder(
               key: _sheetEditReminderKey,
               onDateChanged: (date) => _calendarKey.currentState?.selectDay(date),
+              onCancel: _returnToPersonalReminderDetails,
+              onSaved: _calendarSheetFlow.finishEdit,
             ),
 
             SheetDetailsOfReminder(
               key: _sheetDetailsOfReminderKey,
-              onEdit: (reminder) =>
-                  _sheetEditReminderKey.currentState?.showReminder(reminder),
+              onEdit: _openPersonalReminderEdit,
             ),
 
             SheetCreateReminder(
