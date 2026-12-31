@@ -1,3 +1,5 @@
+import 'dart:ui' show ClipOp;
+
 import 'package:flutter/material.dart';
 
 /// Base configuration shared by the sheets of the application.
@@ -167,7 +169,7 @@ abstract class SheetGenericState<T extends SheetGeneric> extends State<T> {
             onTap: onTapOutsideSheet,
             child: backdropColor == null
                 ? const SizedBox.expand()
-                : ColoredBox(color: backdropColor),
+                : _SheetBackdrop(color: backdropColor),
           ),
 
         // The draggable sheet itself.
@@ -240,4 +242,67 @@ abstract class SheetGenericState<T extends SheetGeneric> extends State<T> {
       ],
     );
   }
+}
+
+class _SheetBackdrop extends StatefulWidget {
+  const _SheetBackdrop({required this.color});
+
+  final Color color;
+
+  @override
+  State<_SheetBackdrop> createState() => _SheetBackdropState();
+}
+
+class _SheetBackdropState extends State<_SheetBackdrop> {
+  final _portal = OverlayPortalController()..show();
+  final _link = LayerLink();
+
+  @override
+  Widget build(BuildContext context) {
+    return OverlayPortal.overlayChildLayoutBuilder(
+      controller: _portal,
+      overlayLocation: OverlayChildLocation.rootOverlay,
+      overlayChildBuilder: (context, info) {
+        final sheetArea = MatrixUtils.transformRect(
+          info.childPaintTransform,
+          Offset.zero & info.childSize,
+        );
+        // Extend the local backdrop without covering the bottom navigation.
+        return Positioned.fill(
+          child: IgnorePointer(
+            child: CompositedTransformFollower(
+              link: _link,
+              showWhenUnlinked: false,
+              offset: -sheetArea.topLeft,
+              child: CustomPaint(painter: _BackdropPainter(sheetArea, widget.color)),
+            ),
+          ),
+        );
+      },
+      child: CompositedTransformTarget(
+        link: _link,
+        child: ColoredBox(color: widget.color),
+      ),
+    );
+  }
+}
+
+class _BackdropPainter extends CustomPainter {
+  const _BackdropPainter(this.sheetArea, this.color);
+
+  final Rect sheetArea;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = (Offset.zero & size).intersect(
+      Rect.fromLTRB(0, 0, size.width, sheetArea.bottom),
+    );
+    canvas.clipRect(sheetArea, clipOp: ClipOp.difference);
+    canvas.drawRect(bounds, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_BackdropPainter oldDelegate) =>
+      sheetArea != oldDelegate.sheetArea || color != oldDelegate.color;
 }
