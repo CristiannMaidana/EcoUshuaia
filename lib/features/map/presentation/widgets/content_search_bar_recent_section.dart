@@ -18,14 +18,14 @@ class ContentSearchBarRecentSection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Direcciones recientes', 
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              Text('Búsquedas recientes', 
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               TextButton(
                 onPressed: () {
                   //TODO: key for expand sheet of all the favorite containers of the user
                 }, 
-                child: Text('Ver todos', 
+                child: Text('Ver todas', 
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(color: camarone700),
                 )
               ),
