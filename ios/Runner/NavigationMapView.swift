@@ -338,10 +338,11 @@ final class NativeMapView: UIView, FlutterPlatformView {
         renderZonesIfPossible(force: true)
     }
 
-    func hideZones(sheetBottomInset: CGFloat? = nil) {
+    func hideZones(sheetBottomInset: CGFloat? = 0) {
         zoneDisplayMode = .hidden
         myZoneId = nil
         renderZonesIfPossible(force: true)
+        guard let sheetBottomInset else { return }
         focusUserLocationForZonesIfPossible(sheetBottomInset: sheetBottomInset)
     }
 
@@ -349,6 +350,7 @@ final class NativeMapView: UIView, FlutterPlatformView {
         zoneDisplayMode = .all
         myZoneId = nil
         renderZonesIfPossible(force: true)
+        guard let sheetBottomInset else { return }
         focusZonesOverviewIfPossible(
             visibleZonesForCurrentState(),
             sheetBottomInset: sheetBottomInset,
@@ -360,6 +362,7 @@ final class NativeMapView: UIView, FlutterPlatformView {
         zoneDisplayMode = .myZone
         myZoneId = zoneId
         renderZonesIfPossible(force: true)
+        guard let sheetBottomInset else { return }
         focusZonesOverviewIfPossible(
             visibleZonesForCurrentState(),
             sheetBottomInset: sheetBottomInset,
@@ -476,21 +479,21 @@ final class NativeMapView: UIView, FlutterPlatformView {
         return nil
     }
 
-    func centerOnCoordinate(_ coordinate: CLLocationCoordinate2D, zoom: Double) {
+    func centerOnCoordinate(_ coordinate: CLLocationCoordinate2D, zoom: Double, padding: UIEdgeInsets? = nil) {
         guard isValidCoordinate(coordinate) else {
             return
         }
 
         navigationMapView.navigationCamera.stop()
         navigationMapView.mapView.camera.ease(
-            to: CameraOptions(center: coordinate, zoom: zoom, bearing: 0, pitch: 0),
+            to: CameraOptions(center: coordinate, padding: padding, zoom: zoom, bearing: 0, pitch: 0),
             duration: 0.35
         )
     }
 
     func centerTurnByTurnCamera(restrictZoomOut: Bool = true) {
         guard keepsTurnByTurnCameraCentered else {
-            centerOnCoordinate(lastKnownUserCoordinate ?? initialCoordinate, zoom: 15)
+            centerOnCoordinate(lastKnownUserCoordinate ?? initialCoordinate, zoom: 15, padding: .zero)
             return
         }
 
