@@ -1,14 +1,19 @@
+import 'package:eco_ushuaia/core/theme/colors.dart';
 import 'package:flutter/material.dart';
 
 class ButtonStartRoute extends StatefulWidget {
   final Future<void> Function() botonIr;
   final Map<String, dynamic> routePayload;
 
-  //TODO: Recibir datos de la ruta, tiempo estimado, distancia, cantidad de residuos, tipo de residuo, etc.
+  final bool selected;
+  final VoidCallback? onSelected;
+
   const ButtonStartRoute({
     super.key,
     required this.botonIr,
     required this.routePayload,
+    this.selected = false,
+    this.onSelected,
   });
 
   @override
@@ -41,12 +46,12 @@ class _ButtonStartRouteState extends State<ButtonStartRoute> {
         _totalDuration ??
         _numberValue(widget.routePayload['durationRemaining']);
 
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: widget.selected ? camarone50 : Colors.white,
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: Colors.black12, width: 1),
+        border: Border.all(color: widget.selected ? camarone700 : Colors.black12),
         boxShadow: const [
           BoxShadow(
             blurRadius: 12,
@@ -132,6 +137,15 @@ class _ButtonStartRouteState extends State<ButtonStartRoute> {
             ),
           ),
         ],
+      ),
+    );
+    if (widget.onSelected == null) return card;
+    return Semantics(
+      selected: widget.selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onSelected,
+        child: card,
       ),
     );
   }
