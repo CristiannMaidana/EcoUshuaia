@@ -105,7 +105,10 @@ class MapScreenState extends State<MapScreen> {
     }
   }
 
-  Coordenada? get _navigationReturnContainerCoordinate {
+  Coordenada? get _navigationReturnCoordinate {
+    if (_mapSheetFlow.previous == MapSheetDestination.addressPreview) {
+      return Coordenada(latitud: _addressLat, longitud: _addressLon);
+    }
     if (_mapSheetFlow.previous != MapSheetDestination.containerDetails) {
       return null;
     }
@@ -311,9 +314,17 @@ class MapScreenState extends State<MapScreen> {
     }
   }
 
-  Future<void> _startNavigation() async {
+  Future<void> _selectPreviewRoute(String routeId) async {
     try {
-      await _nativeMapCoordinator.startNavigation();
+      await _nativeMapCoordinator.selectPreviewRoute(routeId);
+    } on PlatformException catch (error) {
+      if (mounted) _showRouteMessage(error.message ?? 'No se pudo seleccionar la ruta.');
+    }
+  }
+
+  Future<void> _startNavigation([String? routeId]) async {
+    try {
+      await _nativeMapCoordinator.startNavigation(routeId: routeId);
     } on PlatformException catch (error) {
       if (mounted) _showRouteMessage(error.message ?? 'No se pudo iniciar la ruta.');
     }
@@ -580,17 +591,25 @@ class MapScreenState extends State<MapScreen> {
                 generateRoute: _paintNativeRoute,
                 onPreviewSheetMetricsChanged: nativeMapCoordinator.updateNavigationPreviewSheetInset,
                 iniciarRuta: _startNavigation,
+                selectRoute: _selectPreviewRoute,
                 navigationPayload: nativeMapCoordinator.navigationPayload,
                 cancelNavigation: () {
                   _previewRequest++;
                   return nativeMapCoordinator.cancelNavigation(
-                    cameraCenter: _navigationReturnContainerCoordinate,
+                    cameraCenter: _navigationReturnCoordinate,
                   );
                 },
                 cancelSetCamera: () async {
-                  final coord = _navigationReturnContainerCoordinate;
+                  final coord = _navigationReturnCoordinate;
                   if (coord == null) {
                     await _centerNativeTurnByTurnCamera();
+                    return;
+                  }
+                  if (_mapSheetFlow.previous == MapSheetDestination.addressPreview) {
+                    await nativeMapCoordinator.showDestinationPreview(
+                      latitude: coord.latitud,
+                      longitude: coord.longitud,
+                    );
                     return;
                   }
                   await nativeMapCoordinator.centerOnCoordinate(
