@@ -12,6 +12,8 @@ final class NavigationCoreNative {
     private var cancellables = Set<AnyCancellable>()
 
     private(set) var currentNavigationRoutes: NavigationRoutes?
+    // Mapbox cambia el orden al promover una alternativa. Conservamos el cálculo original.
+    private var previewRoutes: NavigationRoutes?
     private var previewRevision = 0
     private var currentRouteProgress: RouteProgress?
     private var currentSession: Session?
@@ -40,6 +42,7 @@ final class NavigationCoreNative {
         previewRevision += 1
         let revision = previewRevision
         tripSession.setToIdle()
+        previewRoutes = nil
         currentNavigationRoutes = nil
         currentRouteProgress = nil
         currentProfileIdentifier = profileIdentifier
@@ -55,6 +58,7 @@ final class NavigationCoreNative {
         guard revision == previewRevision else { return nil }
         let navigationRoutes = try result.get()
 
+        previewRoutes = navigationRoutes
         currentNavigationRoutes = navigationRoutes
 
         return routePayload(
@@ -66,6 +70,28 @@ final class NavigationCoreNative {
         )
     }
 
+    func selectPreviewRoute(id: String) async throws -> Bool {
+        guard let previewRoutes else { throw NativeNavigationError.missingRoute }
+        previewRevision += 1
+        let revision = previewRevision
+        if currentNavigationRoutes?.mainRoute.routeId.description == id { return true }
+
+        let selected: NavigationRoutes
+        if previewRoutes.mainRoute.routeId.description == id {
+            selected = previewRoutes
+        } else {
+            guard let index = previewRoutes.alternativeRoutes.firstIndex(where: {
+                $0.routeId.description == id
+            }), let routes = await previewRoutes.selectingAlternativeRoute(at: index) else {
+                throw NativeNavigationError.unavailableAlternative
+            }
+            selected = routes
+        }
+        guard revision == previewRevision else { return false }
+        currentNavigationRoutes = selected
+        return true
+    }
+
     func startNavigation() throws -> [String: Any] {
         guard let currentNavigationRoutes else {
             throw NativeNavigationError.missingRoute
@@ -73,6 +99,8 @@ final class NavigationCoreNative {
 
         resetProgressEmissionState()
 
+        previewRevision += 1
+        previewRoutes = nil
         tripSession.startActiveGuidance(
             with: currentNavigationRoutes,
             startLegIndex: 0
@@ -89,6 +117,7 @@ final class NavigationCoreNative {
 
     func cancelNavigation() -> [String: Any] {
         previewRevision += 1
+        previewRoutes = nil
         tripSession.setToIdle()
         currentRouteProgress = nil
         currentNavigationRoutes = nil
@@ -241,7 +270,7 @@ final class NavigationCoreNative {
         let route = routes.mainRoute.route
         let steps = stepsPayload(routes: routes)
 
-        return [
+        var payload: [String: Any] = [
             "event": event,
             "mode": mode,
             "isNavigating": isNavigating,
@@ -256,6 +285,18 @@ final class NavigationCoreNative {
             "nextManeuver": steps.dropFirst().first ?? [:],
             "steps": steps
         ]
+        if !isNavigating, let previewRoutes {
+            let ids = [previewRoutes.mainRoute.routeId] + previewRoutes.alternativeRoutes.map(\.routeId)
+            payload["selectedRouteId"] = routes.mainRoute.routeId.description
+            payload["routeOptions"] = zip(ids, previewRoutes.allRoutes()).map { id, route -> [String: Any] in
+                [
+                    "routeId": id.description,
+                    "distanceRemaining": route.distance,
+                    "durationRemaining": route.expectedTravelTime
+                ]
+            }
+        }
+        return payload
     }
 
     private func progressPayload(_ progress: RouteProgress) -> [String: Any] {
@@ -530,11 +571,14 @@ final class NavigationCoreNative {
 
 private enum NativeNavigationError: LocalizedError {
     case missingRoute
+    case unavailableAlternative
 
     var errorDescription: String? {
         switch self {
         case .missingRoute:
             return "No hay una ruta calculada para iniciar navegación."
+        case .unavailableAlternative:
+            return "Esa ruta ya no está disponible. Elegí otra opción."
         }
     }
 }
