@@ -265,32 +265,18 @@ final class NativeMapView: UIView, FlutterPlatformView {
     }
 
     func focusDestinationCamera(_ coordinate: CLLocationCoordinate2D) {
-        let padding = UIEdgeInsets(
-            top: 96,
-            left: 24,
-            bottom: previewSheetBottomInset + 32,
-            right: 24
+        navigationMapView.navigationCamera.stop()
+        navigationMapView.navigationCamera.viewportPadding = .zero
+        navigationMapView.mapView.camera.ease(
+            to: CameraOptions(
+                center: coordinate,
+                padding: .zero,
+                zoom: max(navigationMapView.mapView.mapboxMap.cameraState.zoom, 15),
+                bearing: 0,
+                pitch: 0
+            ),
+            duration: 0.35
         )
-        let initialCameraOptions = CameraOptions(
-            padding: padding,
-            bearing: 0,
-            pitch: 0
-        )
-
-        do {
-            let cameraOptions = try navigationMapView.mapView.mapboxMap.camera(
-                for: [coordinate],
-                camera: initialCameraOptions,
-                coordinatesPadding: nil,
-                maxZoom: 15,
-                offset: nil
-            )
-            navigationMapView.navigationCamera.stop()
-            navigationMapView.navigationCamera.viewportPadding = padding
-            navigationMapView.mapView.camera.ease(to: cameraOptions, duration: 0.35)
-        } catch {
-            return
-        }
     }
 
     func setNonContainerAnnotationsHidden(_ hidden: Bool) {
