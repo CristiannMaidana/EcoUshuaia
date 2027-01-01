@@ -10,9 +10,9 @@ import 'package:provider/provider.dart';
 enum _ZoneSheetMode { hidden, all, mine }
 
 class SheetOfZonesOfMap extends SheetGeneric {
-  final Future<void> Function(double sheetHeight) onHideZones;
-  final Future<void> Function(double sheetHeight) onShowAllZones;
-  final Future<void> Function(double sheetHeight) onShowMyZone;
+  final Future<void> Function(double? sheetHeight) onHideZones;
+  final Future<void> Function(double? sheetHeight) onShowAllZones;
+  final Future<void> Function(double? sheetHeight) onShowMyZone;
   final Future<void> Function() backToUserLocation;
 
   const SheetOfZonesOfMap({
@@ -37,6 +37,7 @@ class SheetOfZonesOfMapState extends SheetGenericState<SheetOfZonesOfMap> {
   bool _isApplying = false;
   bool _wasSheetOpen = false;
   bool _isClosingSheet = false;
+  bool _didPreviewZone = false;
 
   double get _collapsedSheetSize => widget.initialSheetSize;
   double get _openedSheetSize => widget.minSheetSize;
@@ -97,7 +98,10 @@ class SheetOfZonesOfMapState extends SheetGenericState<SheetOfZonesOfMap> {
 
     try {
       await super.collapseSheet();
-      widget.backToUserLocation();
+      if (_didPreviewZone) {
+        _didPreviewZone = false;
+        await widget.backToUserLocation();
+      }
     } finally {
       _isClosingSheet = false;
     }
@@ -147,9 +151,7 @@ class SheetOfZonesOfMapState extends SheetGenericState<SheetOfZonesOfMap> {
     return MediaQuery.sizeOf(context).height * size;
   }
 
-  Future<void> _runMode(_ZoneSheetMode mode) async {
-    final sheetHeight = _currentSheetHeight();
-
+  Future<void> _runMode(_ZoneSheetMode mode, {double? sheetHeight}) async {
     final action = switch (mode) {
       _ZoneSheetMode.hidden => widget.onHideZones,
       _ZoneSheetMode.all => widget.onShowAllZones,
@@ -165,10 +167,11 @@ class SheetOfZonesOfMapState extends SheetGenericState<SheetOfZonesOfMap> {
     setState(() => _isApplying = true);
 
     try {
-      await _runMode(mode);
+      await _runMode(mode, sheetHeight: _currentSheetHeight());
 
       if (!mounted) return;
       setState(() {
+        _didPreviewZone = true;
         _selectedMode = mode;
       });
     } finally {
@@ -185,6 +188,7 @@ class SheetOfZonesOfMapState extends SheetGenericState<SheetOfZonesOfMap> {
       setState(() => _isApplying = true);
 
       try {
+        // Sin altura de previsualización solo se restauran las capas del mapa.
         await _runMode(_appliedMode);
       } finally {
         if (mounted) {
