@@ -14,11 +14,11 @@ class SheetFloatingWithDynamicContent extends StatefulWidget {
     super.key,
     this.initialSheetSize = 0.093,
     this.initChildSearchBarSize = 0.93,
-    this.initChildNavOptionsSize = 0.50,
+    this.initChildNavOptionsSize = 0.56,
     this.maxSheetSize = 0.93,
     required this.childNavOptions,
     required this.childSearchBar,
-    this.snapPoints = const [0.093, 0.50, 0.93],
+    this.snapPoints = const [0.093, 0.56, 0.93],
   });
 
   @override
