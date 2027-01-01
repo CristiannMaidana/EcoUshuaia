@@ -124,8 +124,12 @@ class MapboxNavigationMapViewBridge {
     );
   }
 
-  Future<Map<String, dynamic>?> startNavigation() {
-    return _invokeMap('startNavigation');
+  Future<Map<String, dynamic>?> selectPreviewRoute(String routeId) {
+    return _invokeMap('selectPreviewRoute', {'routeId': routeId});
+  }
+
+  Future<Map<String, dynamic>?> startNavigation({String? routeId}) {
+    return _invokeMap('startNavigation', routeId == null ? null : {'routeId': routeId});
   }
 
   Future<Map<String, dynamic>?> cancelNavigation({Coordenada? cameraCenter}) {
