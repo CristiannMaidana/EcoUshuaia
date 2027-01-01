@@ -12,7 +12,7 @@ class SheetForChangeStylesOfMap extends SheetGeneric {
     super.key,
     super.initialSheetSize = 0.00,
     super.minSheetSize = 0.00,
-    super.maxSheetSize = 0.37,
+    super.maxSheetSize = 0.40,
     required this.selectedStyle,
     required this.onStyleChanged,
   });
@@ -58,13 +58,10 @@ class SheetForChangeStylesOfMapState extends SheetGenericState<SheetForChangeSty
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Estilo de mapa',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  Text('Estilo del mapa',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
-                  ),
-                  Text('Elegi como queres ver el mapa.',
-                    style: Theme.of(context).textTheme.labelMedium,
                   ),
                 ],
               ),
