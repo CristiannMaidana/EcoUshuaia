@@ -336,7 +336,7 @@ class MapScreenState extends State<MapScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _showUserZone(double sheetHeight) async {
+  Future<void> _showUserZone(double? sheetHeight) async {
     final usuarioZoneId = context.read<UsuarioViewModel>().usuario?.idZona;
     await _nativeMapCoordinator.showUserZoneOrFirstAvailable(
       userZoneId: usuarioZoneId,
