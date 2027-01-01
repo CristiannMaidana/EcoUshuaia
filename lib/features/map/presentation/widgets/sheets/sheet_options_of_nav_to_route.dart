@@ -21,7 +21,8 @@ class SheetOptionsOfNavToRoute extends StatefulWidget {
   final Map<String, double> destinationPoint;
   final Future<void> Function({required String profile, List<Map<String, double>>? routePoints}) generateRoute;
   final Future<void> Function(double height, String state)? onPreviewSheetMetricsChanged;
-  final Future<void> Function() iniciarRuta;
+  final Future<void> Function([String? routeId]) iniciarRuta;
+  final Future<void> Function(String routeId) selectRoute;
   final Map<String, dynamic> navigationPayload;
   final Future<void> Function() cancelNavigation;
   final Future<void> Function() cancelSetCamera;
@@ -37,6 +38,7 @@ class SheetOptionsOfNavToRoute extends StatefulWidget {
     required this.generateRoute,
     this.onPreviewSheetMetricsChanged,
     required this.iniciarRuta,
+    required this.selectRoute,
     required this.navigationPayload,
     required this.cancelNavigation,
     required this.cancelSetCamera,
@@ -57,6 +59,39 @@ class SheetOptionsOfNavToRouteState extends State<SheetOptionsOfNavToRoute> {
   final Set<int> _contenedoresRutaIds = <int>{};
 
   late final List<_RutaItem> _rutaItems;
+
+  Widget _routeCards() {
+    final payload = widget.navigationPayload;
+    final options = payload['routeOptions'];
+    if (options is! List || options.length < 2) {
+      return ButtonStartRoute(botonIr: widget.iniciarRuta, routePayload: payload);
+    }
+
+    return Column(
+      children: [
+        for (final (index, option) in options.indexed)
+          if (option case {
+            'routeId': String id,
+            'distanceRemaining': num distance,
+            'durationRemaining': num duration,
+          })
+            Padding(
+              key: ValueKey(id),
+              padding: EdgeInsets.only(top: index == 0 ? 0 : 12),
+              child: ButtonStartRoute(
+                selected: payload['selectedRouteId'] == id,
+                onSelected: () => widget.selectRoute(id),
+                botonIr: () => widget.iniciarRuta(id),
+                routePayload: {
+                  'hasRoute': payload['hasRoute'],
+                  'distanceRemaining': distance,
+                  'durationRemaining': duration,
+                },
+              ),
+            ),
+      ],
+    );
+  }
 
   List<Map<String, double>>? _orderedRoutePoints() {
     final points = <Map<String, double>>[];
@@ -437,10 +472,7 @@ class SheetOptionsOfNavToRouteState extends State<SheetOptionsOfNavToRoute> {
                                         footer: Padding(
                                           key: const ValueKey('detalle_ruta'),
                                           padding: const EdgeInsets.fromLTRB(12, 15, 12, 8,),
-                                          child: ButtonStartRoute(
-                                            botonIr: widget.iniciarRuta,
-                                            routePayload: widget.navigationPayload,
-                                          ),
+                                          child: _routeCards(),
                                         ),
                                         itemBuilder: (context, index) {
                                           final item = _rutaItems[index];
