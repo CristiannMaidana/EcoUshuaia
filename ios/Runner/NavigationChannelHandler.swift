@@ -70,8 +70,26 @@ final class NavigationChannelHandler {
         switch call.method {
         case "previewRoute":
             await previewRoute(arguments: call.arguments, result: result)
-        case "startNavigation":
-            startNavigation(result: result)
+        case "selectPreviewRoute", "startNavigation":
+            let routeId = (call.arguments as? [String: Any])?["routeId"] as? String
+            if let routeId {
+                do {
+                    guard try await runtime.navigationCore.selectPreviewRoute(id: routeId),
+                          let routes = runtime.navigationCore.currentNavigationRoutes else {
+                        result(nil)
+                        return
+                    }
+                    mapView?.showRoute(routes)
+                } catch {
+                    result(FlutterError(code: "route_selection_failed", message: error.localizedDescription, details: nil))
+                    return
+                }
+            }
+            if call.method == "startNavigation" {
+                startNavigation(result: result)
+            } else {
+                result(runtime.navigationCore.currentPayload())
+            }
         case "cancelNavigation":
             cancelNavigation(arguments: call.arguments, result: result)
         case "centerTurnByTurnCamera":
