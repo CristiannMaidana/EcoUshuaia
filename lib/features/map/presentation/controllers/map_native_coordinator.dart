@@ -54,9 +54,17 @@ class MapNativeCoordinator extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> startNavigation() async {
+  Future<void> selectPreviewRoute(String routeId) async {
     if (!_routeReady || _navigationStarted) return;
-    final payload = await _navigationBridge?.startNavigation();
+    final payload = await _navigationBridge?.selectPreviewRoute(routeId);
+    if (payload != null && _routeReady && !_navigationStarted) {
+      handleNavigationPayload(payload);
+    }
+  }
+
+  Future<void> startNavigation({String? routeId}) async {
+    if (!_routeReady || _navigationStarted) return;
+    final payload = await _navigationBridge?.startNavigation(routeId: routeId);
     if (payload != null) handleNavigationPayload(payload);
   }
 
