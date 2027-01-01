@@ -161,19 +161,19 @@ class MapNativeCoordinator extends ChangeNotifier {
     }
   }
 
-  Future<void> hideAllZones(double sheetHeight) async {
+  Future<void> hideAllZones(double? sheetHeight) async {
     await _pendingZonesSynchronization;
     await _navigationBridge?.hideZones(sheetHeight: sheetHeight);
   }
 
-  Future<void> showAllZones(double sheetHeight) async {
+  Future<void> showAllZones(double? sheetHeight) async {
     await _pendingZonesSynchronization;
     await _navigationBridge?.showAllZones(sheetHeight: sheetHeight);
   }
 
   Future<void> showUserZoneOrFirstAvailable({
     required int? userZoneId,
-    required double sheetHeight,
+    required double? sheetHeight,
   }) async {
     await _pendingZonesSynchronization;
     final zones = _zonaMapaViewModel.itemsConCoordenadas;
